@@ -49,6 +49,7 @@
         ${line("Transaction", o.txRef)}
         ${line("Order status", o.status)}
         ${line("Payment", `Paid (simulated, ${o.payWith})`)}
+        ${tracking(o)}
         <hr>
         ${o.items.map((i) => line(`${i.name} &times; ${i.qty}`, money(i.price * i.qty))).join("")}
         <hr>

@@ -166,10 +166,19 @@ const Cart = (() => {
   // Used by checkout and payment
   const removeOrdered = (ordered) => {
     items = items
-      .map((i) => ({ ...i, qty: i.qty - (ordered.find((o) => o.id === i.id)?.qty || 0) }))
+      .map((i) => ({
+        ...i,
+        qty: i.qty - (ordered.find((o) => o.id === i.id)?.qty || 0),
+      }))
       .filter((i) => i.qty > 0);
     save();
   };
 
   render();
-  return { add, removeOrdered, items: () => items.map((i) => ({ ...i })) };
+
+  return {
+    add,
+    removeOrdered,
+    items: () => items.map((i) => ({ ...i })),
+  };
+})();

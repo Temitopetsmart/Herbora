@@ -64,6 +64,13 @@ const Auth = (() => {
     });
     Store.write(`herbora_cart_${id}`, own);
     localStorage.removeItem("herbora_cart");
+
+    const wishes = [
+      ...Store.read(`herbora_wishlist_${id}`, []),
+      ...Store.read("herbora_wishlist", []),
+    ];
+    Store.write(`herbora_wishlist_${id}`, [...new Set(wishes)]);
+    localStorage.removeItem("herbora_wishlist");
   };
 
   const start = (id) => {
@@ -110,7 +117,7 @@ const Auth = (() => {
 
   // Only our own pages are allowed as a return address
   const safeNext = (next) =>
-    /^(index|shop|product|cart|checkout|account|order)\.html(\?[\w=&-]*)?$/.test(
+    /^(index|shop|product|cart|checkout|account|order|consultation|wishlist)\.html(\?[\w=&-]*)?$/.test(
       next || "",
     )
       ? next

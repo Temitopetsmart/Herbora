@@ -83,13 +83,14 @@
 
       <div class="col-lg-7">
         <h1 class="h2">${product.name}</h1>
-        <p>${
+        <p id="ratingSummary">${
           reviews.length
             ? `${starRating(average)} <a class="link-herb" href="#reviews">${average.toFixed(1)} (${reviews.length} sample ${reviews.length === 1 ? "review" : "reviews"})</a>`
             : `<span class="meta">No reviews yet</span>`
         }</p>
-        <p class="price fs-3">${money(product.price)}</p>
-        <p>${product.description}</p>
+        <p class="price fs-3">${money(product.price)} ${Wishlist.button(product.id)}</p>
+
+            <p id="ratingSummary">${product.description}</p>
         <p class="meta">${product.size} &middot; ${product.inStock ? "In stock" : "Out of stock"}</p>
 
         ${

@@ -35,6 +35,7 @@
         </form>
       </div>
       <div class="col-lg-7">
+        ${bookingList(user.id)}
         <h2 class="h4">My orders</h2>
         ${
           Orders.forUser(user.id)
