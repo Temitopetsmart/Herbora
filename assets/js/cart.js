@@ -7,26 +7,47 @@ const Cart = (() => {
     try {
       const saved = JSON.parse(localStorage.getItem(KEY));
       return Array.isArray(saved)
-        ? saved.filter((i) => i && findProduct(i.id)?.inStock && Number.isInteger(i.qty) && i.qty > 0)
+        ? saved
+            .filter(
+              (i) =>
+                i &&
+                findProduct(i.id)?.inStock &&
+                Number.isInteger(i.qty) &&
+                i.qty > 0,
+            )
+            .map((i) => ({ id: Number(i.id), qty: Math.min(i.qty, MAX) }))
         : [];
-    } catch { return []; }
+    } catch {
+      return [];
+    }
   };
 
   let items = load();
 
   const save = () => {
-    try { localStorage.setItem(KEY, JSON.stringify(items)); } catch { /* storage unavailable */ }
+    try {
+      localStorage.setItem(KEY, JSON.stringify(items));
+    } catch {
+      /* storage unavailable */
+    }
     render();
   };
 
-  const add = (id) => {
+  const add = (id, qty = 1) => {
     const product = findProduct(id);
     if (!product || !product.inStock) return;
     const line = items.find((i) => i.id === product.id);
-    if (line) line.qty = Math.min(line.qty + 1, MAX);
-    else items.push({ id: product.id, qty: 1 });
+    if (line) line.qty = Math.min(line.qty + qty, MAX);
+    else items.push({ id: product.id, qty: Math.min(qty, MAX) });
     save();
-    Swal.fire({ toast: true, position: "bottom-end", icon: "success", title: `${product.name} added`, showConfirmButton: false, timer: 1800 });
+    Swal.fire({
+      toast: true,
+      position: "bottom-end",
+      icon: "success",
+      title: `${product.name} added`,
+      showConfirmButton: false,
+      timer: 1800,
+    });
   };
 
   const change = (id, step) => {
@@ -37,58 +58,118 @@ const Cart = (() => {
     save();
   };
 
-  const remove = (id) => { items = items.filter((i) => i.id !== id); save(); };
+  const remove = (id) => {
+    items = items.filter((i) => i.id !== id);
+    save();
+  };
 
-  function render() {
-    document.getElementById("cartCount").textContent = items.reduce((n, i) => n + i.qty, 0);
-    const body = document.getElementById("cartBody");
-
-    if (!items.length) {
-      body.innerHTML = `
-        <div class="text-center py-5">
-          <i class="fa-solid fa-bag-shopping fa-2x mb-3 link-herb"></i>
-          <p>Your basket is empty.</p>
-          <button class="btn btn-herb px-4" data-bs-dismiss="offcanvas">Continue shopping</button>
-        </div>`;
-      return;
+  const clear = async () => {
+    const answer = await Swal.fire({
+      icon: "warning",
+      title: "Empty your basket?",
+      showCancelButton: true,
+      confirmButtonText: "Yes, empty it",
+      cancelButtonText: "Keep items",
+      confirmButtonColor: "#153D2C",
+    });
+    if (answer.isConfirmed) {
+      items = [];
+      save();
     }
+  };
 
-    const subtotal = items.reduce((sum, i) => sum + findProduct(i.id).price * i.qty, 0);
+  const subtotal = () =>
+    items.reduce((sum, i) => sum + findProduct(i.id).price * i.qty, 0);
 
-    body.innerHTML = items.map((i) => {
-      const p = findProduct(i.id);
-      return `
-        <div class="cart-item">
-          <div class="cart-thumb">${productArt(p)}</div>
-          <div class="flex-grow-1">
-            <strong>${p.name}</strong>
-            <div class="meta">${p.size} &middot; ${money(p.price)}</div>
-            <div class="qty mt-2">
-              <button data-qty="-1" data-id="${p.id}" aria-label="Decrease quantity">&minus;</button>
-              <span>${i.qty}</span>
-              <button data-qty="1" data-id="${p.id}" aria-label="Increase quantity">+</button>
-              <button class="ms-2" data-remove="${p.id}" aria-label="Remove ${p.name}"><i class="fa-regular fa-trash-can"></i></button>
-            </div>
+  const lines = () =>
+    items
+      .map((i) => {
+        const p = findProduct(i.id);
+        return `
+      <div class="cart-item">
+        <a class="cart-thumb" href="product.html?slug=${p.slug}" aria-label="View ${p.name}">${productArt(p)}</a>
+        <div class="flex-grow-1">
+          <strong>${p.name}</strong>
+          <div class="meta">${p.size} &middot; ${money(p.price)}</div>
+          <div class="qty mt-2">
+            <button data-qty="-1" data-id="${p.id}" aria-label="Decrease quantity">&minus;</button>
+            <span>${i.qty}</span>
+            <button data-qty="1" data-id="${p.id}" aria-label="Increase quantity">+</button>
+            <button class="ms-2" data-remove="${p.id}" aria-label="Remove ${p.name}"><i class="fa-regular fa-trash-can"></i></button>
           </div>
-        </div>`;
-    }).join("") + `
-      <div class="d-flex justify-content-between my-3"><span>Subtotal</span><strong>${money(subtotal)}</strong></div>
-      <p class="meta">Delivery fee is calculated at checkout.</p>
-      <button class="btn btn-herb w-100 mb-2" data-soon="Checkout">Proceed to checkout</button>
-      <button class="btn btn-outline-herb w-100" data-bs-dismiss="offcanvas">Continue shopping</button>`;
+        </div>
+        <strong class="text-nowrap">${money(p.price * i.qty)}</strong>
+      </div>`;
+      })
+      .join("");
+
+  const emptyState = () => `
+    <div class="empty">
+      <i class="fa-solid fa-bag-shopping"></i>
+      <p>Your basket is empty.</p>
+      <a class="btn btn-herb px-4" href="shop.html">Continue shopping</a>
+    </div>`;
+
+  const totals = () => `
+    <div class="d-flex justify-content-between my-3"><span>Subtotal</span><strong>${money(subtotal())}</strong></div>
+    <p class="meta">Delivery fee is calculated at checkout.</p>
+    <a class="btn btn-herb w-100 mb-2" href="checkout.html">Proceed to checkout</a>`;
+  function render() {
+    document.getElementById("cartCount").textContent = items.reduce(
+      (n, i) => n + i.qty,
+      0,
+    );
+
+    // Side drawer (every page)
+    document.getElementById("cartBody").innerHTML = items.length
+      ? `${lines()}${totals()}
+         <a class="btn btn-outline-herb w-100" href="cart.html">View full basket</a>`
+      : emptyState();
+
+    // Full basket page (cart.html only)
+    const page = document.getElementById("cartPage");
+    if (!page) return;
+    page.innerHTML = items.length
+      ? `<div class="row gy-4 gx-lg-5">
+           <div class="col-lg-8">
+             ${lines()}
+             <div class="d-flex justify-content-between mt-3">
+               <a class="btn btn-link link-herb px-0" href="shop.html">Continue shopping</a>
+               <button class="btn btn-link link-herb px-0" data-clear>Empty basket</button>
+             </div>
+           </div>
+           <div class="col-lg-4"><aside class="summary"><h2 class="h4">Order summary</h2>${totals()}</aside></div>
+         </div>`
+      : emptyState();
   }
 
   document.addEventListener("click", (e) => {
-    const el = e.target.closest("[data-add], [data-qty], [data-remove]");
+    const el = e.target.closest(
+      "[data-add], [data-qty], [data-remove], [data-clear]",
+    );
     if (!el) return;
     if (el.dataset.add) add(el.dataset.add);
-    else if (el.dataset.qty) change(Number(el.dataset.id), Number(el.dataset.qty));
-    else remove(Number(el.dataset.remove));
+    else if (el.dataset.qty)
+      change(Number(el.dataset.id), Number(el.dataset.qty));
+    else if (el.dataset.remove) remove(Number(el.dataset.remove));
+    else clear();
   });
 
   // Keep several open tabs in sync
-  window.addEventListener("storage", (e) => { if (e.key === KEY) { items = load(); render(); } });
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY) {
+      items = load();
+      render();
+    }
+  });
+
+  // Used by checkout and payment
+  const removeOrdered = (ordered) => {
+    items = items
+      .map((i) => ({ ...i, qty: i.qty - (ordered.find((o) => o.id === i.id)?.qty || 0) }))
+      .filter((i) => i.qty > 0);
+    save();
+  };
 
   render();
-  return { add };
-})();
+  return { add, removeOrdered, items: () => items.map((i) => ({ ...i })) };

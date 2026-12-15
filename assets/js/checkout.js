@@ -1,0 +1,153 @@
+/* Checkout: contact, fulfilment, address, review, payment choice */
+(() => {
+  const user = Auth.requireLogin();
+  if (!user) return;
+  const page = document.getElementById("checkoutPage");
+  const $ = (id) => document.getElementById(id);
+
+  if (!Cart.items().length) {
+    page.innerHTML = `
+      <div class="empty">
+        <i class="fa-solid fa-bag-shopping"></i>
+        <p>Your basket is empty.</p>
+        <a class="btn btn-herb px-4" href="shop.html">Go to the shop</a>
+      </div>`;
+    return;
+  }
+
+  const radio = (name, value, label, checked) => `
+    <label class="choice">
+      <input class="form-check-input" type="radio" name="${name}" value="${value}" ${checked ? "checked" : ""}> ${label}
+    </label>`;
+  const input = (id, label, type, value, extra = "") => `
+    <div class="col-md-6">
+      <label class="form-label" for="${id}">${label}</label>
+      <input class="form-control" id="${id}" type="${type}" value="${esc(value)}" required ${extra}>
+    </div>`;
+
+  page.innerHTML = `
+    <header class="section-head"><h1>Checkout</h1></header>
+    <div class="row gy-4 gx-lg-5">
+      <form class="col-lg-7" id="checkoutForm" novalidate>
+        <h2 class="h4">1. Contact</h2>
+        <div class="row g-3 mb-4">
+          ${input("name", "Full name", "text", user.name, 'maxlength="60"')}
+          ${input("phone", "Phone number", "tel", user.phone, 'pattern="\\+?[0-9 \\-]{7,16}"')}
+        </div>
+
+        <h2 class="h4">2. Fulfilment</h2>
+        <div class="d-flex flex-wrap gap-2 mb-4">
+          ${radio("method", "delivery", "Home delivery", true)}
+          ${radio("method", "pickup", "Store pickup", false)}
+        </div>
+
+        <fieldset id="deliveryFields" class="mb-4">
+          <h2 class="h4">3. Delivery address</h2>
+          ${
+            user.addresses.length
+              ? `
+            <select class="form-select mb-3" id="saved" aria-label="Saved addresses">
+              <option value="">Use a new address</option>
+              ${user.addresses.map((a, i) => `<option value="${i}">${addressText(a)}</option>`).join("")}
+            </select>`
+              : ""
+          }
+          ${AddressForm.html()}
+          <label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="saveAddress"> Save this address</label>
+        </fieldset>
+
+        <div id="pickupInfo" class="summary mb-4 d-none">
+          <h2 class="h5">Pickup location</h2>
+          <p class="mb-1">${HERBORA.config.address}</p>
+          <p class="meta mb-0">${Delivery.pickupNote}</p>
+        </div>
+
+        <h2 class="h4">4. Payment method</h2>
+        <div class="d-flex flex-wrap gap-2">
+          ${radio("payWith", "Card", "Card (simulated)", true)}
+          ${radio("payWith", "Bank transfer", "Bank transfer (simulated)", false)}
+        </div>
+      </form>
+
+      <div class="col-lg-5">
+        <aside class="summary">
+          <h2 class="h4">Order summary</h2>
+          <div id="review" aria-live="polite"></div>
+          <button class="btn btn-herb w-100" form="checkoutForm">Continue to payment</button>
+          <a class="btn btn-link link-herb w-100" href="cart.html">Edit basket</a>
+        </aside>
+      </div>
+    </div>`;
+
+  AddressForm.bind();
+  const form = $("checkoutForm");
+  const method = () => form.elements.method.value;
+
+  const line = (label, amount) =>
+    `<div class="d-flex justify-content-between gap-3"><span>${label}</span><span>${amount}</span></div>`;
+
+  const review = () => {
+    const q = Orders.quote(Cart.items(), method(), $("state").value);
+    $("review").innerHTML =
+      q.items
+        .map((i) => line(`${i.name} &times; ${i.qty}`, money(i.price * i.qty)))
+        .join("") +
+      "<hr>" +
+      line("Subtotal", money(q.subtotal)) +
+      line("Delivery fee", q.fee === null ? "Choose a state" : money(q.fee)) +
+      `<div class="fs-5 fw-bold my-2">${line("Total", money(q.total))}</div>` +
+      `<p class="meta">Sample fees. Free delivery from ${money(Delivery.freeOver)}.</p>`;
+  };
+
+  form.addEventListener("change", (e) => {
+    if (e.target.id === "saved")
+      AddressForm.fill(user.addresses[e.target.value]);
+    const pickup = method() === "pickup";
+    $("deliveryFields").classList.toggle("d-none", pickup);
+    $("deliveryFields").disabled = pickup; // disabled fields are not validated
+    $("pickupInfo").classList.toggle("d-none", !pickup);
+    review();
+  });
+
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const address = method() === "delivery" ? AddressForm.read() : null;
+    if (
+      !form.checkValidity() ||
+      (address && (!address.area || !address.street)) ||
+      !$("name").value.trim()
+    ) {
+      form.classList.add("was-validated");
+      Swal.fire({
+        icon: "error",
+        title: "Some details are missing",
+        text: "Check the highlighted fields.",
+        confirmButtonColor: "#153D2C",
+      });
+      return;
+    }
+    if (
+      address &&
+      $("saveAddress").checked &&
+      !user.addresses.some(
+        (a) => a.street === address.street && a.state === address.state,
+      )
+    ) {
+      Auth.update({ addresses: [...user.addresses, address] });
+    }
+    const order = Orders.place(user.id, {
+      lines: Cart.items(),
+      method: method(),
+      address,
+      payWith: form.elements.payWith.value,
+      contact: {
+        name: $("name").value.trim(),
+        phone: $("phone").value.trim(),
+        email: user.email,
+      },
+    });
+    location.href = `order.html?ref=${order.ref}`;
+  });
+
+  review();
+})();

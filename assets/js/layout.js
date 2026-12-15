@@ -2,10 +2,10 @@
 (() => {
   const { config } = HERBORA;
   const links = [
-    ["Shop", "#featured"],
-    ["Categories", "#categories"],
-    ["About", "#about"],
-    ["Consultation", "#consultation"],
+    ["Shop", "shop.html"],
+    ["Categories", "index.html#categories"],
+    ["About", "index.html#about"],
+    ["Consultation", "index.html#consultation"],
   ];
 
   document.getElementById("site-header").outerHTML = `
@@ -14,8 +14,7 @@
       <div class="container">
         <a class="brand" href="index.html"><i class="fa-solid fa-leaf"></i> ${config.name}</a>
         <div class="d-flex order-lg-3">
-          <button class="icon-btn" data-soon="Customer accounts" aria-label="Account"><i class="fa-regular fa-user"></i></button>
-          <button class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer" aria-label="Open cart">
+          <a class="icon-btn d-flex align-items-center justify-content-center" href="account.html" aria-label="My account"><i class="${Auth.user() ? "fa-solid" : "fa-regular"} fa-user"></i></a>          <button class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer" aria-label="Open cart">
             <i class="fa-solid fa-bag-shopping"></i><span class="cart-count" id="cartCount">0</span>
           </button>
           <button class="icon-btn d-lg-none" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menu">

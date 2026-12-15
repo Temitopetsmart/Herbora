@@ -1,24 +1,8 @@
 /* Homepage only */
 (() => {
   const $ = (id) => document.getElementById(id);
-  const categoryName = (id) => HERBORA.categories.find((c) => c.id === id).name;
-
-  const card = (p) => `
-    <div class="col-6 col-lg-3">
-      <article class="product">
-        <button class="product-img" data-view="${p.id}" aria-label="View ${p.name}">${productArt(p)}</button>
-        <div class="product-body">
-          <h3>${p.name}</h3>
-          <div class="meta">${p.size} &middot; ${p.inStock ? "In stock" : "Out of stock"}</div>
-          <div class="price">${money(p.price)}</div>
-          <button class="btn btn-herb" data-add="${p.id}" ${p.inStock ? "" : "disabled"}>${p.inStock ? "Add to cart" : "Unavailable"}</button>
-          <button class="btn btn-link link-herb btn-sm mt-1" data-view="${p.id}">View details</button>
-        </div>
-      </article>
-    </div>`;
-
   const show = (el, list) => {
-    el.innerHTML = list.map(card).join("");
+    el.innerHTML = list.map(productCard).join("");
   };
 
   $("heroArt").innerHTML = heroArt();
@@ -72,29 +56,11 @@
 
   $("clearFilter").addEventListener("click", () => filter(null));
 
-  document.addEventListener("click", async (e) => {
+  document.addEventListener("click", (e) => {
     const category = e.target.closest("[data-category]");
-    if (category) {
-      filter(category.dataset.category);
-      $("featured").scrollIntoView();
-      return;
-    }
-
-    const view = e.target.closest("[data-view]");
-    if (!view) return;
-    const p = findProduct(view.dataset.view);
-    const result = await Swal.fire({
-      title: p.name,
-      html: `<p>${categoryName(p.category)} &middot; ${p.size}</p>
-             <p><strong>${money(p.price)}</strong> &middot; ${p.inStock ? "In stock" : "Out of stock"}</p>
-             <p class="small text-muted">Sample product. Ingredients and label information will be added once verified.</p>`,
-      showCancelButton: true,
-      showConfirmButton: p.inStock,
-      confirmButtonText: "Add to cart",
-      cancelButtonText: "Close",
-      confirmButtonColor: "#153D2C",
-    });
-    if (result.isConfirmed) Cart.add(p.id);
+    if (!category) return;
+    filter(category.dataset.category);
+    $("featured").scrollIntoView();
   });
 
   $("newsletterForm").addEventListener("submit", (e) => {

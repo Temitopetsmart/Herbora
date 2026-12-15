@@ -154,3 +154,103 @@ const money = (amount) =>
   }).format(amount);
 
 const findProduct = (id) => HERBORA.products.find((p) => p.id === Number(id));
+
+/* ===== Phase 2 data ===== */
+HERBORA.products.push(
+  {
+    id: 9,
+    slug: "bitter-leaf-blend",
+    name: "Bitter Leaf Blend",
+    category: "blends",
+    price: 4800,
+    size: "500 ml",
+    inStock: true,
+    featured: false,
+    best: false,
+    tone: "#35532E",
+    image: "",
+  },
+  {
+    id: 10,
+    slug: "scent-leaf-tea",
+    name: "Scent Leaf Tea",
+    category: "teas",
+    price: 2600,
+    size: "20 bags",
+    inStock: true,
+    featured: false,
+    best: false,
+    tone: "#5F7A3A",
+    image: "",
+  },
+  {
+    id: 11,
+    slug: "dried-ginger-slices",
+    name: "Dried Ginger Slices",
+    category: "dried",
+    price: 1800,
+    size: "150 g",
+    inStock: true,
+    featured: false,
+    best: false,
+    tone: "#A9803F",
+    image: "",
+  },
+  {
+    id: 12,
+    slug: "herbal-black-soap",
+    name: "Herbal Black Soap",
+    category: "care",
+    price: 1500,
+    size: "150 g",
+    inStock: true,
+    featured: false,
+    best: false,
+    tone: "#3A2E24",
+    image: "",
+  },
+);
+
+// Neutral placeholder descriptions. No health claims.
+const descriptions = {
+  1: "A bottled herbal blend with a characteristically bitter taste.",
+  2: "A leaf-based herbal blend, bottled and ready to store.",
+  3: "A blend prepared from selected roots and barks.",
+  4: "Lemongrass leaf tea bags with a light citrus aroma.",
+  5: "Tea bags combining ginger and clove for a warm, spicy taste.",
+  6: "Dried hibiscus petals, commonly used to make zobo drink.",
+  7: "Moringa leaves, dried and milled into a fine powder.",
+  8: "A body balm made with shea butter and neem.",
+  9: "A bottled blend featuring bitter leaf.",
+  10: "Tea bags made with scent leaf, a familiar aromatic herb.",
+  11: "Sliced and dried ginger for cooking or infusions.",
+  12: "Black soap for everyday washing.",
+};
+HERBORA.products.forEach((p) => {
+  p.description = descriptions[p.id];
+});
+
+HERBORA.productReviews = {
+  1: [
+    {
+      name: "Sample Customer A",
+      rating: 5,
+      date: "Sample date",
+      text: "The bottle arrived well sealed.",
+    },
+    {
+      name: "Sample Customer B",
+      rating: 4,
+      date: "Sample date",
+      text: "Clear label and easy to order.",
+    },
+  ],
+  4: [
+    {
+      name: "Sample Customer C",
+      rating: 4,
+      date: "Sample date",
+      text: "I liked the aroma.",
+    },
+  ],
+};
