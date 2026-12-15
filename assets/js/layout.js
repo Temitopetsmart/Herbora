@@ -9,12 +9,15 @@
   ];
 
   document.getElementById("site-header").outerHTML = `
+    <a class="skip-link" href="#main">Skip to content</a>
     <div class="announce">${config.announcement}</div>
     <nav class="navbar navbar-expand-lg site-nav sticky-top">
       <div class="container">
         <a class="brand" href="index.html"><i class="fa-solid fa-leaf"></i> ${config.name}</a>
         <div class="d-flex order-lg-3">
           <a class="icon-btn d-flex align-items-center justify-content-center" href="wishlist.html" aria-label="My wishlist"><i class="fa-regular fa-heart"></i></a>
+          <a class="icon-btn d-flex align-items-center justify-content-center" href="account.html" aria-label="My account"><i class="${Auth.user() ? "fa-solid" : "fa-regular"} fa-user"></i></a>
+          <button class="icon-btn" data-bs-toggle="offcanvas" data-bs-target="#cartDrawer" aria-label="Open cart">
             <i class="fa-solid fa-bag-shopping"></i><span class="cart-count" id="cartCount">0</span>
           </button>
           <button class="icon-btn d-lg-none" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Menu">
@@ -52,8 +55,9 @@
             ["About the business", "about"],
             ["Privacy policy", "privacy"],
             ["Terms and conditions", "terms"],
-          ])}        </div>
-        <p class="legal">Demonstration website. Products are fictional samples and make no medical claims. &copy; ${new Date().getFullYear()} ${config.name}</p>
+          ])}
+        </div>
+        <p class="legal">Demonstration website. Products are fictional samples and make no medical claims. &copy; ${new Date().getFullYear()} ${config.name} &middot; <button class="foot-link" id="resetDemo">Reset demo data</button></p>
       </div>
     </footer>`;
 
@@ -68,6 +72,32 @@
       <div class="offcanvas-body" id="cartBody"></div>
     </div>`,
   );
+
+  // Skip link: point it at the page's own main element, whatever its id is
+  const main = document.querySelector("main");
+  if (main) {
+    main.id = main.id || "main";
+    main.tabIndex = -1;
+    document.querySelector(".skip-link").setAttribute("href", `#${main.id}`);
+  }
+
+  // For presentations: clears every Herbora record kept in this browser
+  document.addEventListener("click", async (e) => {
+    if (!e.target.closest("#resetDemo")) return;
+    const answer = await Swal.fire({
+      icon: "warning",
+      title: "Reset demo data?",
+      text: "This removes accounts, baskets, orders and bookings stored in this browser.",
+      showCancelButton: true,
+      confirmButtonText: "Reset",
+      confirmButtonColor: "#153D2C",
+    });
+    if (!answer.isConfirmed) return;
+    Object.keys(localStorage)
+      .filter((k) => k.startsWith("herbora_"))
+      .forEach((k) => localStorage.removeItem(k));
+    location.href = "index.html";
+  });
 
   // Pages not built yet say so instead of doing nothing
   document.addEventListener("click", (e) => {

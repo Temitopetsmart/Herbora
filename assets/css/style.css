@@ -670,3 +670,47 @@ fieldset {
 a.icon-btn {
   text-decoration: none;
 }
+
+/* ===== Phase 7: polish ===== */
+.skip-link {
+  position: absolute;
+  left: -999px;
+  top: 0;
+  background: var(--forest);
+  color: #fff;
+  padding: 0.6rem 1rem;
+  z-index: 2000;
+}
+.skip-link:focus {
+  left: 0;
+}
+.site-footer .legal .foot-link {
+  text-decoration: underline;
+}
+@media print {
+  .announce,
+  .site-nav,
+  .site-footer,
+  .offcanvas,
+  .swal2-container,
+  .d-print-none {
+    display: none !important;
+  }
+  body {
+    background: #fff;
+  }
+  .summary {
+    border: 0;
+  }
+}
+.product-body .btn-link,
+.site-footer .foot-link {
+  min-height: 40px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.site-footer .legal .foot-link {
+  min-height: 0;
+  display: inline;
+}
