@@ -1,6 +1,6 @@
 /* Consultation settings and rules. Stands in for the server. */
 const Consult = {
-  whatsapp: "2347086223908", // business number, e.g. "234XXXXXXXXXX" once supplied
+  whatsapp: "", // business number, e.g. "234XXXXXXXXXX" once supplied
   days: [1, 2, 3, 4, 5], // Monday to Friday
   times: ["09:00", "10:00", "11:00", "13:00", "14:00", "15:00"],
   daysAhead: 30,

@@ -1,11 +1,12 @@
 /* Guest cart. Only id and quantity are stored; prices always come from the catalogue. */
 const Cart = (() => {
-  const KEY = "herbora_cart";
   const MAX = 20;
+  const GUEST = "herbora_cart";
+  const KEY = Auth.user() ? `herbora_cart_${Auth.user().id}` : GUEST;
 
-  const load = () => {
+  const read = (key) => {
     try {
-      const saved = JSON.parse(localStorage.getItem(KEY));
+      const saved = JSON.parse(localStorage.getItem(key));
       return Array.isArray(saved)
         ? saved
             .filter(
@@ -21,6 +22,27 @@ const Cart = (() => {
       return [];
     }
   };
+
+  // Safety net: a basket left from before login always joins the account basket
+  if (KEY !== GUEST) {
+    const leftover = read(GUEST);
+    if (leftover.length) {
+      const own = read(KEY);
+      leftover.forEach((g) => {
+        const line = own.find((i) => i.id === g.id);
+        if (line) line.qty = Math.max(line.qty, g.qty);
+        else own.push(g);
+      });
+      try {
+        localStorage.setItem(KEY, JSON.stringify(own));
+        localStorage.removeItem(GUEST);
+      } catch {
+        /* storage unavailable */
+      }
+    }
+  }
+
+  const load = () => read(KEY);
 
   let items = load();
 
@@ -114,6 +136,7 @@ const Cart = (() => {
     <div class="d-flex justify-content-between my-3"><span>Subtotal</span><strong>${money(subtotal())}</strong></div>
     <p class="meta">Delivery fee is calculated at checkout.</p>
     <a class="btn btn-herb w-100 mb-2" href="checkout.html">Proceed to checkout</a>`;
+
   function render() {
     document.getElementById("cartCount").textContent = items.reduce(
       (n, i) => n + i.qty,
@@ -175,10 +198,5 @@ const Cart = (() => {
   };
 
   render();
-
-  return {
-    add,
-    removeOrdered,
-    items: () => items.map((i) => ({ ...i })),
-  };
+  return { add, removeOrdered, items: () => items.map((i) => ({ ...i })) };
 })();
