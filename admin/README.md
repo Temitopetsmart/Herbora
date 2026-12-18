@@ -49,3 +49,22 @@ Product deletion is blocked when local order or review records reference the pro
 ### Phase 2 limitation
 
 These catalogue changes are local to one browser and are not shared with other devices or customers. When the production PHP/MySQL backend is introduced, move this logic to authenticated server-side endpoints and store uploaded images on the hosting server.
+
+
+## Phase 3 — Orders and sales management
+
+Added `admin/orders.html` and `assets/admin/js/orders.js` for the browser-based order register.
+
+- Search orders by reference, customer name, phone or email.
+- Filter by order fulfilment status, payment status and delivery/pickup method.
+- Sort by date or total amount.
+- View customer contact, delivery address/store pickup, item lines, totals, payment method, transaction reference and tracking history.
+- Progress paid orders through the correct fulfilment sequence:
+  - Delivery: Confirmed → Processing → Packed → Dispatched → Out for delivery → Delivered.
+  - Pickup: Confirmed → Processing → Ready for pickup → Collected.
+- Append customer-facing tracking events with optional notes and location.
+- Cancel unpaid orders only. Paid order cancellation/refunds are not handled in this preview.
+
+Payment status is **read-only** in this phase. The admin cannot mark a payment as paid, pending, failed or cancelled. The checkout/payment flow remains the only source of payment status in the browser demo. Fulfilment progression is blocked until `paymentStatus` is already `paid`. The admin also cannot skip or reverse fulfilment milestones.
+
+Changes are written to the existing `herbora_orders` localStorage record. Customer order details and the tracking page read that same record in the same browser. This is a local preview, not shared storage or a production order-management backend.

@@ -21,7 +21,7 @@ const Orders = (() => {
 
   const place = (userId, { lines, method, address, contact, payWith }) => {
     const orders = all();
-    const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid");
+    const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid" && order.status !== "Cancelled");
     const created = new Date().toISOString();
     const order = {
       ref: unpaid?.ref || code("HB"),
@@ -73,7 +73,7 @@ const Orders = (() => {
 
   const pay = (ref, userId, outcome) => {
     const order = find(ref, userId);
-    if (!order || order.paymentStatus === "paid") return order;
+    if (!order || order.paymentStatus === "paid" || order.status === "Cancelled") return order;
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
     const check = quote(order.items, order.method, order.address?.state);
