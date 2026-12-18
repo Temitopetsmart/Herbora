@@ -1,0 +1,62 @@
+import fs from "node:fs";
+import path from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ignored = new Set([".git", "node_modules", ".github"]);
+const files = [];
+
+function walk(directory) {
+  for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+    if (ignored.has(entry.name)) continue;
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) walk(absolute);
+    else files.push(absolute);
+  }
+}
+walk(root);
+
+const relative = (file) => path.relative(root, file).replaceAll(path.sep, "/");
+const errors = [];
+const javascript = files.filter((file) => file.endsWith(".js") || file.endsWith(".mjs"));
+const html = files.filter((file) => file.endsWith(".html"));
+
+for (const file of javascript) {
+  const result = spawnSync(process.execPath, ["--check", file], { encoding: "utf8" });
+  if (result.status !== 0) {
+    errors.push(`JavaScript syntax error in ${relative(file)}\n${result.stderr || result.stdout}`);
+  }
+}
+
+for (const file of html) {
+  const source = fs.readFileSync(file, "utf8");
+  const ids = [...source.matchAll(/\bid\s*=\s*["']([^"']+)["']/gi)].map((match) => match[1]);
+  const duplicates = ids.filter((id, index) => ids.indexOf(id) !== index);
+  if (duplicates.length) {
+    errors.push(`Duplicate HTML id(s) in ${relative(file)}: ${[...new Set(duplicates)].join(", ")}`);
+  }
+
+  const references = [
+    ...source.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi),
+  ].map((match) => match[1]);
+
+  for (const reference of references) {
+    if (/^(?:https?:|mailto:|tel:|data:|javascript:|#)/i.test(reference)) continue;
+    const clean = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
+    if (!clean) continue;
+    const target = clean.startsWith("/")
+      ? path.join(root, clean.slice(1))
+      : path.resolve(path.dirname(file), clean);
+    if (!fs.existsSync(target)) {
+      errors.push(`Missing local asset in ${relative(file)}: ${reference}`);
+    }
+  }
+}
+
+if (errors.length) {
+  console.error(`Frontend checks failed with ${errors.length} issue(s):\n\n${errors.join("\n\n")}`);
+  process.exitCode = 1;
+} else {
+  console.log(`Frontend checks passed: ${javascript.length} JavaScript files and ${html.length} HTML pages checked.`);
+}
