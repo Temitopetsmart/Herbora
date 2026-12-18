@@ -114,19 +114,19 @@ const prettyDate = (date) =>
     timeZone: "UTC",
   });
 
-/* Used on the account page */
-const bookingList = (userId) => `
-  <h2 class="h4">My consultations</h2>
-  <div class="mb-4">${
-    Bookings.forUser(userId)
-      .map(
-        (b) => `
-    <a class="order-row" href="consultation.html?ref=${b.ref}">
-      <span><strong>${b.ref}</strong><br><span class="meta">${prettyDate(b.date)}, ${b.time}</span></span>
-      <span class="meta">${b.status}</span>
-    </a>`,
-      )
-      .join("") ||
-    `<p class="meta">No bookings yet. <a class="link-herb" href="consultation.html">Book one</a></p>`
-  }
-  </div>`;
+/* Used on the account dashboard */
+const bookingList = (userId) => {
+  const bookings = Bookings.forUser(userId);
+  return bookings.length
+    ? '<div class="account-bookings-list">' + bookings.map((booking) => `
+        <article class="account-booking-card">
+          <span class="account-booking-icon"><i class="fa-regular fa-calendar-check"></i></span>
+          <div class="account-booking-info">
+            <strong>${esc(booking.ref)}</strong>
+            <small>${prettyDate(booking.date)} · ${esc(booking.time)} WAT</small>
+            <span class="account-booking-status">${esc(booking.status)}</span>
+          </div>
+          <a href="consultation.html?ref=${encodeURIComponent(booking.ref)}" aria-label="View booking details"><i class="fa-solid fa-arrow-right"></i></a>
+        </article>`).join("") + '</div>'
+    : '<div class="account-empty-state"><i class="fa-regular fa-calendar"></i><p>No consultations booked yet.</p><a class="btn btn-outline-herb btn-sm" href="consultation.html">Book a session</a></div>';
+};
