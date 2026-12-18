@@ -20,8 +20,8 @@
   const open=id=>$(id)?.showModal?.();
   const close=id=>{if($(id)?.open)$(id).close();};
   const defaultSettings=()=>({
-    storeName:HERBORA.config.name||"Herbora",email:"",phone:"",whatsapp:"",
-    address:HERBORA.config.address||"",consultDays:[1,2,3,4,5],
+    storeName:"Herbora",email:"",phone:"",whatsapp:"",
+    address:"Store address to be supplied",consultDays:[1,2,3,4,5],
     consultTimes:["09:00","10:00","11:00","13:00","14:00","15:00"],
     paidFee:5000,daysAhead:30
   });
