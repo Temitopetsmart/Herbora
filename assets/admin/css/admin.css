@@ -907,3 +907,8 @@ button, input { font: inherit; }
   .admin-dialog-actions { flex-direction: column-reverse; }
   .admin-dialog-actions .btn { width: 100%; }
 }
+
+.admin-category-stats { grid-template-columns: repeat(3, minmax(0,1fr)); }
+@media (max-width: 767px) {
+  .admin-category-stats { grid-template-columns: repeat(2, minmax(0,1fr)); }
+}
