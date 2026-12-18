@@ -77,7 +77,11 @@ const Bookings = (() => {
       .reverse();
 
   const create = (userId, { type, date, time, name, phone, reason }) => {
-    if (!Consult.types[type] || !available(date, time)) return null;
+    const cleanName = String(name || "").trim().replace(/\\s+/g, " ");
+    const cleanPhone = String(phone || "").trim();
+    const cleanReason = String(reason || "").trim();
+    if (!userId || !Consult.types[type] || !available(date, time)) return null;
+    if (cleanName.length < 2 || cleanName.length > 60 || !/^\\+?[0-9\\s-]{7,16}$/.test(cleanPhone) || cleanReason.length < 5 || cleanReason.length > 300) return null;
     // Starting a new booking releases this customer's unpaid one
     forUser(userId)
       .filter((b) => b.status === "Awaiting payment")
@@ -93,9 +97,9 @@ const Bookings = (() => {
       time,
       minutes,
       fee,
-      name,
-      phone,
-      reason,
+      name: cleanName,
+      phone: cleanPhone,
+      reason: cleanReason,
       status: fee ? "Awaiting payment" : "Confirmed",
       paymentStatus: fee ? "pending" : "not required",
       holdUntil: Date.now() + Consult.holdMinutes * 60000,
@@ -106,7 +110,7 @@ const Bookings = (() => {
 
   const pay = (ref, userId, outcome) => {
     const b = find(ref, userId);
-    if (!b || b.status !== "Awaiting payment") return b;
+    if (!b || b.status !== "Awaiting payment" || !["paid", "failed", "cancelled"].includes(outcome)) return b;
     if (outcome === "paid") {
       const free = available(b.date, b.time, b.ref);
       Object.assign(
