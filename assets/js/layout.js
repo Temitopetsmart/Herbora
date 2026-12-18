@@ -22,7 +22,7 @@
     '<div class="announce">' + escapeHtml(String(config.name).toUpperCase()) + ' PREVIEW <span>·</span> Product photography is illustrative</div>' +
     '<nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">' +
       '<div class="container">' +
-        '<a class="brand" href="index.html" aria-label="" + escapeHtml(config.name) + " home">' +
+        '<a class="brand" href="index.html" aria-label="' + escapeHtml(config.name) + ' home">' +
           '<span class="brand-mark"><i class="fa-solid fa-leaf"></i></span>' +
           '<span class="brand-name">' + escapeHtml(config.name) + '<small>HERBAL WELLNESS</small></span>' +
         '</a>' +
