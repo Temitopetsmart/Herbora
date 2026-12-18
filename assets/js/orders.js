@@ -1,34 +1,33 @@
-/* Stands in for the server: prices, fees and payment status are decided here only. */
+/* Browser-only order model for the Herbora preview. Replace with a server API before launch. */
 const Orders = (() => {
   const KEY = "herbora_orders";
   const all = () => Store.read(KEY, []);
-  const code = (prefix) =>
-    `${prefix}-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 4)}`.toUpperCase();
+  const code = (prefix) => {
+    const random = crypto.randomUUID ? crypto.randomUUID().slice(0, 4) : Math.random().toString(36).slice(2, 6);
+    return (prefix + "-" + Date.now().toString(36) + "-" + random).toUpperCase();
+  };
 
-  // Totals are always worked out from the catalogue, never taken from the page
   const quote = (lines, method, state) => {
     const items = lines.flatMap(({ id, qty }) => {
-      const p = findProduct(id);
-      return p && p.inStock
-        ? [{ id: p.id, name: p.name, size: p.size, price: p.price, qty }]
+      const product = findProduct(id);
+      return product && product.inStock && Number.isInteger(qty) && qty > 0
+        ? [{ id: product.id, name: product.name, size: product.size, price: product.price, qty }]
         : [];
     });
-    const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
-    const fee =
-      method === "pickup" ? 0 : state ? Delivery.fee(state, subtotal) : null;
+    const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
+    const fee = method === "pickup" ? 0 : state ? Delivery.fee(state, subtotal) : null;
     return { items, subtotal, fee, total: subtotal + (fee || 0) };
   };
 
-  // The reference exists before payment. An unpaid order is updated, not duplicated.
   const place = (userId, { lines, method, address, contact, payWith }) => {
     const orders = all();
-    const unpaid = orders.find(
-      (o) => o.userId === userId && o.paymentStatus !== "paid",
-    );
+    const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid");
+    const created = new Date().toISOString();
     const order = {
       ref: unpaid?.ref || code("HB"),
       userId,
-      created: new Date().toISOString(),
+      created,
+      updated: created,
       method,
       address: method === "delivery" ? address : null,
       contact,
@@ -37,33 +36,66 @@ const Orders = (() => {
       status: "Awaiting payment",
       paymentStatus: "pending",
       txRef: null,
+      tracking: {
+        currentLocation: null,
+        events: [{
+          status: "Order placed",
+          note: "Your order has been recorded. Payment is still pending.",
+          location: null,
+          timestamp: created,
+        }],
+      },
     };
-    Store.write(KEY, [...orders.filter((o) => o.ref !== order.ref), order]);
+    Store.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
     return order;
   };
 
-  const forUser = (userId) =>
-    all()
-      .filter((o) => o.userId === userId)
-      .reverse();
-  const find = (ref, userId) =>
-    all().find((o) => o.ref === ref && o.userId === userId) || null;
+  const forUser = (userId) => all()
+    .filter((order) => order.userId === userId)
+    .sort((a, b) => new Date(b.created) - new Date(a.created));
 
-  // outcome: "paid", "failed" or "cancelled". A paid order can never be paid again.
+  const find = (ref, userId) =>
+    all().find((order) => order.ref === ref && order.userId === userId) || null;
+
+  const normalisePhone = (value) => String(value || "").replace(/\D/g, "");
+  const lookup = (ref, phone) => {
+    const requestedRef = String(ref || "").trim().toUpperCase();
+    const requestedPhone = normalisePhone(phone);
+    if (!requestedRef || requestedPhone.length < 7) return null;
+
+    return all().find((order) => {
+      const savedPhone = normalisePhone(order.contact?.phone);
+      return order.ref === requestedRef &&
+        savedPhone.length >= 7 &&
+        (savedPhone === requestedPhone || savedPhone.slice(-10) === requestedPhone.slice(-10));
+    }) || null;
+  };
+
   const pay = (ref, userId, outcome) => {
     const order = find(ref, userId);
     if (!order || order.paymentStatus === "paid") return order;
+    if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
+
     const check = quote(order.items, order.method, order.address?.state);
-    order.paymentStatus =
-      outcome === "paid" && check.total !== order.total ? "failed" : outcome;
+    order.paymentStatus = outcome === "paid" && check.total !== order.total ? "failed" : outcome;
     order.txRef = code("TX");
-    if (order.paymentStatus === "paid") order.status = "Confirmed";
-    Store.write(
-      KEY,
-      all().map((o) => (o.ref === ref ? order : o)),
-    );
+    order.updated = new Date().toISOString();
+
+    if (order.paymentStatus === "paid") {
+      order.status = "Confirmed";
+      order.tracking = order.tracking || { currentLocation: null, events: [] };
+      order.tracking.events = Array.isArray(order.tracking.events) ? order.tracking.events : [];
+      order.tracking.events.push({
+        status: "Confirmed",
+        note: "Payment was confirmed in this browser demo. The order is awaiting fulfilment.",
+        location: null,
+        timestamp: order.updated,
+      });
+    }
+
+    Store.write(KEY, all().map((item) => item.ref === ref ? order : item));
     return order;
   };
 
-  return { quote, place, find, forUser, pay };
+  return { quote, place, find, forUser, lookup, pay };
 })();
