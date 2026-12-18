@@ -1350,3 +1350,109 @@ p { text-wrap: pretty; }
 @media (prefers-reduced-motion: reduce) {
   .rating-star, .consult-session-option, .account-shortcuts a { transition: none; }
 }
+
+
+/* ===== Typography refinement: readable storefront ===== */
+:root {
+  --sans: "DM Sans", Arial, sans-serif;
+  --serif: "Lora", Georgia, serif;
+}
+body {
+  font-family: var(--sans);
+  font-size: 16px;
+  line-height: 1.7;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+h1, h2, h3, h4, h5, h6,
+.brand, .category span {
+  font-family: var(--serif);
+}
+p, li, dd, dt, label, .form-text {
+  line-height: 1.7;
+}
+.site-nav .nav-link {
+  font-size: .9rem;
+  line-height: 1.45;
+}
+.nav-search input {
+  font-size: .84rem;
+}
+.announce {
+  font-size: .75rem;
+  letter-spacing: .1em;
+}
+.hero-copy, .hero .lead {
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+.hero-points {
+  font-size: .82rem;
+  line-height: 1.6;
+}
+.eyebrow {
+  font-size: .74rem;
+  line-height: 1.55;
+}
+.btn, .btn-lg, .btn-text-link, .section-link {
+  font-size: .94rem;
+}
+.category span {
+  font-size: 1.16rem;
+  line-height: 1.4;
+}
+.product-body h3 {
+  font-size: 1.14rem;
+  line-height: 1.4;
+}
+.product-body p,
+.product-body .product-description {
+  font-size: .94rem;
+  line-height: 1.65;
+}
+.meta, .product-meta, .photo-disclaimer {
+  font-size: .84rem;
+  line-height: 1.55;
+}
+.price {
+  font-size: 1.05rem;
+}
+.trust-item p, .benefit p, .story-copy,
+.section-head > div > p:not(.eyebrow) {
+  font-size: .96rem;
+  line-height: 1.75;
+}
+.form-control, .form-select, .form-check-label,
+textarea.form-control {
+  font-size: .96rem;
+  line-height: 1.5;
+}
+.form-control::placeholder,
+.form-select {
+  font-size: .94rem;
+}
+.site-footer {
+  font-size: .94rem;
+  line-height: 1.7;
+}
+.site-footer .legal {
+  font-size: .84rem;
+}
+.breadcrumb {
+  font-size: .9rem;
+}
+.details {
+  font-size: .96rem;
+  line-height: 1.65;
+}
+.track {
+  font-size: .8rem;
+  line-height: 1.45;
+}
+@media (max-width: 767.98px) {
+  body { font-size: 15.5px; }
+  .hero-copy, .hero .lead { font-size: 1rem; }
+  .site-nav .nav-link { font-size: .96rem; }
+  .product-body h3 { font-size: 1.08rem; }
+  .meta, .product-meta, .photo-disclaimer { font-size: .82rem; }
+}
