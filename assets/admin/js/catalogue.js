@@ -23,6 +23,7 @@
       return fallback;
     }
   };
+  const safeArray = (value) => Array.isArray(value) ? value : [];
   const write = (key, value) => {
     try {
       localStorage.setItem(key, JSON.stringify(value));
