@@ -43,8 +43,10 @@ for (const file of html) {
 
   for (const reference of references) {
     if (/^(?:https?:|mailto:|tel:|data:|javascript:|#)/i.test(reference)) continue;
-    const clean = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
+    let clean = decodeURIComponent(reference.split(/[?#]/, 1)[0]);
     if (!clean) continue;
+    // GitHub Pages project sites serve this repository under /Herbora/.
+    if (clean.startsWith("/Herbora/")) clean = clean.slice("/Herbora/".length);
     const target = clean.startsWith("/")
       ? path.join(root, clean.slice(1))
       : path.resolve(path.dirname(file), clean);
