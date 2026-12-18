@@ -104,26 +104,33 @@
 
   document.getElementById("profileForm").addEventListener("submit",event=>{
     event.preventDefault();
+    const form=event.currentTarget;
+    if(!form.checkValidity()){form.classList.add("was-validated");form.querySelector(":invalid")?.focus();return;}
     const name=document.getElementById("name").value.trim();
     const phone=document.getElementById("phone").value.trim();
-    if(!name||!phone)return;
-    Auth.update({name,phone});
-    toast("Your details have been saved");
-    setTimeout(()=>location.reload(),700);
+    try{
+      Auth.update({name,phone});
+      toast("Your details have been saved");
+      setTimeout(()=>location.reload(),700);
+    }catch(error){Swal.fire({icon:"error",title:"Unable to save details",text:error.message,confirmButtonColor:"#203b2d"});}
   });
 
   document.getElementById("addressForm").addEventListener("submit",event=>{
     event.preventDefault();
+    const form=event.currentTarget;
+    if(!form.checkValidity()){form.classList.add("was-validated");form.querySelector(":invalid")?.focus();return;}
     const address=AddressForm.read();
     if(!address.state||!address.area||!address.street)return;
     const existing=Auth.user().addresses;
     const duplicate=existing.some(item=>item.state===address.state&&item.area===address.area&&item.street===address.street);
     if(duplicate){toast("This address is already saved");return;}
-    Auth.update({addresses:[...existing,address]});
-    event.target.reset();
-    AddressForm.fill(null);
-    listAddresses();
-    toast("Address added");
+    try{
+      Auth.update({addresses:[...existing,address]});
+      event.target.reset();
+      AddressForm.fill(null);
+      listAddresses();
+      toast("Address added");
+    }catch(error){Swal.fire({icon:"error",title:"Unable to save address",text:error.message,confirmButtonColor:"#203b2d"});}
   });
 
   const confirmBox=title=>Swal.fire({icon:"question",title,showCancelButton:true,confirmButtonText:"Yes",cancelButtonText:"Keep it",confirmButtonColor:"#203b2d"});
