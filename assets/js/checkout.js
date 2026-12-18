@@ -31,8 +31,8 @@
       <form class="col-lg-7" id="checkoutForm" novalidate>
         <h2 class="h4">1. Contact</h2>
         <div class="row g-3 mb-4">
-          ${input("name", "Full name", "text", user.name, 'maxlength="60"')}
-          ${input("phone", "Phone number", "tel", user.phone, 'pattern="\\+?[0-9 \\-]{7,16}"')}
+          ${input("name", "Full name", "text", user.name, 'minlength="2" maxlength="60" autocomplete="name"')}
+          ${input("phone", "Phone number", "tel", user.phone, 'pattern="\\+?[0-9 \\-]{7,16}" maxlength="16" autocomplete="tel"')}
         </div>
 
         <h2 class="h4">2. Fulfilment</h2>
@@ -135,18 +135,22 @@
     ) {
       Auth.update({ addresses: [...user.addresses, address] });
     }
-    const order = Orders.place(user.id, {
-      lines: Cart.items(),
-      method: method(),
-      address,
-      payWith: form.elements.payWith.value,
-      contact: {
-        name: $("name").value.trim(),
-        phone: $("phone").value.trim(),
-        email: user.email,
-      },
-    });
-    location.href = `order.html?ref=${order.ref}`;
+    try {
+      const order = Orders.place(user.id, {
+        lines: Cart.items(),
+        method: method(),
+        address,
+        payWith: form.elements.payWith.value,
+        contact: {
+          name: $("name").value.trim(),
+          phone: $("phone").value.trim(),
+          email: user.email,
+        },
+      });
+      location.href = `order.html?ref=${order.ref}`;
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Unable to create your order", text: error.message || "Please review your basket and try again.", confirmButtonColor: "#153D2C" });
+    }
   });
 
   review();
