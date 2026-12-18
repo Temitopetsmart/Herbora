@@ -13,7 +13,7 @@
     const records = Store.read(KEY, []);
     return Array.isArray(records) ? records.filter((review) => review && typeof review === "object") : [];
   };
-  const delivered = () => user && Orders.forUser(user.id).some(o=>["Delivered","Collected"].includes(o.status) && o.items.some(i=>i.id===product.id));
+  const delivered = () => user && Orders.forUser(user.id).some(o=>["Delivered","Collected"].includes(o.status) && Array.isArray(o.items) && o.items.some(i=>Number(i.id)===Number(product.id)));
 
   const card = (review) => `
     <div class="col-md-6">
