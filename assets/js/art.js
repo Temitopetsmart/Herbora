@@ -1,65 +1,53 @@
-/* Placeholder illustrations. Replace with real photography later. */
-const leaf = (x, y, angle, scale, fill) =>
-  `<g transform="translate(${x} ${y}) rotate(${angle}) scale(${scale})">
-     <path d="M0 0C20-32 70-36 100 0C70 36 20 32 0 0Z" fill="${fill}"/>
-     <path d="M4 0H86" stroke="#F5F0E5" stroke-width="1.5" opacity=".5"/>
-   </g>`;
+/*
+ * Visual assets for the Herbora demo.
+ * Temporary photography uses free Unsplash images and is illustrative only.
+ * These are not the business's actual products or packaging.
+ * Replace them with approved brand/product photography before launch.
+ */
+const imageUrl = (photoId, width = 1100) =>
+  "https://images.unsplash.com/" + photoId +
+  "?auto=format&fit=crop&w=" + width + "&q=82";
 
-const bottle = (x, y, scale, tone, label) =>
-  `<g transform="translate(${x} ${y}) scale(${scale})">
-     <ellipse cx="60" cy="262" rx="70" ry="9" fill="#000" opacity=".12"/>
-     <rect x="39" y="0" width="42" height="32" rx="5" fill="#153D2C"/>
-     <path d="M42 32H78V56C78 70 120 76 120 108V244Q120 260 104 260H16Q0 260 0 244V108C0 76 42 70 42 56Z" fill="${tone}"/>
-     <rect x="11" y="100" width="9" height="140" rx="4" fill="#fff" opacity=".18"/>
-     <rect x="10" y="128" width="100" height="90" rx="4" fill="#F5F0E5"/>
-     <text x="60" y="158" text-anchor="middle" font-family="Fraunces,Georgia,serif" font-size="19" fill="#153D2C">Herbora</text>
-     <path d="M42 168H78" stroke="#477653"/>
-     <text x="60" y="190" text-anchor="middle" font-family="Manrope,sans-serif" font-size="9" fill="#262A27">${label}</text>
-     <text x="60" y="206" text-anchor="middle" font-family="Manrope,sans-serif" font-size="8" fill="#5E665F">SAMPLE</text>
-   </g>`;
+const categoryPhotos = {
+  blends: imageUrl("photo-1608571423902-eed4a5ad8108", 1200),
+  teas: imageUrl("photo-1773479089546-49ff98325518", 1000),
+  dried: imageUrl("photo-1771128264855-1c032332cbc8", 1000),
+  care: imageUrl("photo-1563804449427-422edb22ebda", 1000),
+};
 
-const svg = (w, h, body, alt) =>
-  `<svg viewBox="0 0 ${w} ${h}" role="img" aria-label="${alt}">${body}</svg>`;
+const productPhotos = {
+  1: imageUrl("photo-1608571423902-eed4a5ad8108"),
+  2: imageUrl("photo-1771128264855-1c032332cbc8"),
+  3: imageUrl("photo-1771128264855-1c032332cbc8"),
+  4: imageUrl("photo-1773479089546-49ff98325518"),
+  5: imageUrl("photo-1773479089546-49ff98325518"),
+  6: imageUrl("photo-1771128264855-1c032332cbc8"),
+  7: imageUrl("photo-1771128264855-1c032332cbc8"),
+  8: imageUrl("photo-1563804449427-422edb22ebda"),
+  9: imageUrl("photo-1608571423902-eed4a5ad8108"),
+  10: imageUrl("photo-1773479089546-49ff98325518"),
+  11: imageUrl("photo-1771128264855-1c032332cbc8"),
+  12: imageUrl("photo-1563804449427-422edb22ebda"),
+};
 
-const productArt = (p) =>
-  p.image
-    ? `<img src="${p.image}" alt="${p.name}" loading="lazy">`
-    : svg(
-        320,
-        400,
-        leaf(40, 330, -55, 1.3, "#477653") +
-          leaf(280, 300, -125, 1.1, "#6B8F6F") +
-          bottle(100, 75, 1, p.tone, p.size),
-        `Illustration of ${p.name.replace("&", "and")}`,
-      );
+const productArt = (product) => {
+  const src = product.image || productPhotos[product.id] || categoryPhotos[product.category];
+  const alt = "Illustrative stock photograph for " + product.name +
+    "; actual Herbora packaging may differ.";
+  return (
+    '<img class="product-photo" src="' + src + '" alt="' + alt +
+    '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
+    '<span class="image-disclaimer">Illustrative image</span>'
+  );
+};
 
 const heroArt = () =>
-  svg(
-    520,
-    460,
-    `<circle cx="270" cy="230" r="205" fill="#E6DECA"/>` +
-      leaf(120, 260, -150, 1.6, "#477653") +
-      leaf(400, 200, -40, 1.7, "#153D2C") +
-      leaf(390, 330, 5, 1.2, "#6B8F6F") +
-      bottle(95, 145, 0.95, "#2F5A3A", "Leaf Blend") +
-      bottle(310, 160, 0.9, "#6E2F22", "Root &amp; Bark") +
-      bottle(195, 90, 1.25, "#5B3A1E", "Classic Bitters") +
-      leaf(70, 420, -18, 1.3, "#477653") +
-      leaf(455, 425, 200, 1.2, "#477653"),
-    "Illustration of Herbora bottles surrounded by leaves",
-  );
+  '<div class="hero-visual">' +
+    '<img src="' + imageUrl("photo-1608571423902-eed4a5ad8108", 1500) +
+    '" alt="Amber glass apothecary bottle on a wooden pedestal with palm-leaf shadows; illustrative stock photography." fetchpriority="high" decoding="async" referrerpolicy="no-referrer">' +
+    '<div class="hero-photo-caption"><span>HERBORA</span><span>Herbal wellness collection</span></div>' +
+  '</div>';
 
 const aboutArt = () =>
-  svg(
-    380,
-    440,
-    `<path d="M190 440C180 320 200 190 190 60" stroke="#153D2C" stroke-width="5" fill="none"/>` +
-      [0, 1, 2, 3]
-        .map(
-          (i) =>
-            leaf(190, 130 + i * 80, -145, 1.2 + i * 0.1, "#477653") +
-            leaf(190, 100 + i * 80, -35, 1.2 + i * 0.1, "#2F5A3A"),
-        )
-        .join(""),
-    "Illustration of a leafy stem",
-  );
+  '<img class="story-photo" src="' + imageUrl("photo-1771128264855-1c032332cbc8", 1200) +
+  '" alt="Dried botanicals stored in glass jars; illustrative stock photography." loading="lazy" decoding="async" referrerpolicy="no-referrer">';

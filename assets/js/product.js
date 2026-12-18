@@ -19,13 +19,7 @@
   // Real photos: add gallery: ["assets/images/a.jpg", "assets/images/b.jpg"] to the product
   const views = product.gallery?.length
     ? product.gallery.map((src) => `<img src="${src}" alt="${product.name}">`)
-    : [
-        productArt(product),
-        productArt(product).replace(
-          'viewBox="0 0 320 400"',
-          'viewBox="90 170 140 175"',
-        ),
-      ];
+    : [productArt(product)];
 
   const reviews = HERBORA.productReviews[product.id] || [];
   const average =
@@ -76,9 +70,9 @@
     <div class="row gy-4 gx-lg-5">
       <div class="col-lg-5">
         <div class="gallery-main" id="mainView">${views[0]}</div>
-        <div class="d-flex gap-2 mt-2">
+        ${views.length > 1 ? `<div class="d-flex gap-2 mt-2">
           ${views.map((v, i) => `<button class="thumb ${i ? "" : "active"}" data-thumb="${i}" aria-label="Show image ${i + 1}">${v}</button>`).join("")}
-        </div>
+        </div>` : ""}
       </div>
 
       <div class="col-lg-7">
