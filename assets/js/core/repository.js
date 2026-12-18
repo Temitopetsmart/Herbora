@@ -108,7 +108,8 @@
   window.HerboraStorage = Object.freeze({
     version: VERSION,
     isBrowserAdapter: true,
-    backendReady: true,
+    adapterReady: true,
+    integrationComplete: false,
     note: "Browser persistence is temporary. Configure the PHP API adapter before production.",
   });
 })();
