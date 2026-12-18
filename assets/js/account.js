@@ -41,10 +41,20 @@
           Orders.forUser(user.id)
             .map(
               (o) => `
-          <a class="order-row" href="order.html?ref=${o.ref}">
-            <span><strong>${o.ref}</strong><br><span class="meta">${new Date(o.created).toLocaleDateString("en-NG")} &middot; ${o.status}</span></span>
-            <strong>${money(o.total)}</strong>
-          </a>`,
+          <article class="account-order-card">
+            <div class="account-order-heading">
+              <div><span class="tracking-overline">ORDER NUMBER</span><strong>${esc(o.ref)}</strong></div>
+              <span class="account-order-status">${esc(o.status)}</span>
+            </div>
+            <p class="meta">${new Date(o.created).toLocaleDateString("en-NG")} &middot; ${o.items.length} item(s)</p>
+            <div class="d-flex justify-content-between align-items-center gap-3">
+              <strong>${money(o.total)}</strong>
+              <div class="d-flex flex-wrap gap-2">
+                <a class="btn btn-sm btn-outline-herb" href="order.html?ref=${encodeURIComponent(o.ref)}">View order</a>
+                <a class="btn btn-sm btn-herb" href="track.html?ref=${encodeURIComponent(o.ref)}">Track order</a>
+              </div>
+            </div>
+          </article>`,
             )
             .join("") ||
           `<p class="meta">No orders yet. <a class="link-herb" href="shop.html">Start shopping</a></p>`

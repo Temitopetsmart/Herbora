@@ -10,6 +10,7 @@
     ["Categories", "index.html#categories"],
     ["About", "info.html?p=about"],
     ["Consultation", "consultation.html"],
+    ["Track order", "track.html"],
   ];
 
   const navLinks = links.map(([label, href]) =>
@@ -63,7 +64,7 @@
             '</a>' +
             '<p class="footer-intro">Explore the Herbora product collection and discover a simpler way to shop online.</p>' +
           '</div>' +
-          footerColumn("Explore", [["Shop all", "shop.html"], ["Categories", "index.html#categories"], ["Consultation", "consultation.html"]]) +
+          footerColumn("Explore", [["Shop all", "shop.html"], ["Categories", "index.html#categories"], ["Consultation", "consultation.html"], ["Track an order", "track.html"]]) +
           footerColumn("Customer care", [["Contact", "info.html?p=contact"], ["FAQs", "info.html?p=faq"], ["Delivery", "info.html?p=delivery"]]) +
           footerColumn("Information", [["About Herbora", "info.html?p=about"], ["Privacy", "info.html?p=privacy"], ["Terms", "info.html?p=terms"]]) +
         '</div>' +
