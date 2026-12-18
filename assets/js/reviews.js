@@ -31,7 +31,7 @@
           &middot; ${r.sample ? "Sample review" : "Verified purchase (demo)"}</figcaption>
         ${
           r.status === "pending"
-            ? `<p class="meta mb-0 mt-2">Awaiting approval. <button class="btn btn-sm btn-link link-herb p-0" data-approve="${r.id}">Demo: approve</button></p>`
+            ? `<p class="meta mb-0 mt-2">Your review is awaiting moderation.</p>`
             : `<button class="btn btn-sm btn-link link-herb p-0 mt-2" data-report="${r.id}">Report review</button>`
         }
       </figure>
@@ -105,16 +105,6 @@
   });
 
   section.addEventListener("click", async (e) => {
-    const approve = e.target.closest("[data-approve]");
-    if (approve) {
-      Store.write(
-        KEY,
-        saved().map((r) =>
-          r.id === approve.dataset.approve ? { ...r, status: "published" } : r,
-        ),
-      );
-      render();
-    }
     const report = e.target.closest("[data-report]");
     if (report) {
       const answer = await Swal.fire({
