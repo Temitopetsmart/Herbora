@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203b2d">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Store settings | Herbora Admin</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/css/tabler.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="../assets/admin/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard-page admin-operations-page admin-settings-view">
+  <div class="admin-sidebar-overlay" data-sidebar-close></div>
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-top">
+      <a class="admin-brand admin-brand-light" href="index.html" aria-label="Herbora admin overview">
+        <span class="admin-brand-symbol"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+        <span class="admin-brand-copy"><strong>herbora</strong><small>ADMINISTRATION</small></span>
+      </a>
+      <span class="admin-workspace-tag">STORE WORKSPACE</span>
+    </div>
+    <nav class="admin-nav" aria-label="Main administration">
+      <p class="admin-nav-heading">WORKSPACE</p>
+      <a class="admin-nav-link" href="index.html"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Overview</span></a>
+      <p class="admin-nav-heading mt-4">STORE MANAGEMENT</p>
+      <a class="admin-nav-link" href="products.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span>Products</span></a>
+      <a class="admin-nav-link" href="categories.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Categories</span></a>
+      <a class="admin-nav-link" href="orders.html"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Orders</span></a>
+      <a class="admin-nav-link" href="customers.html"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Customers</span></a>
+      <p class="admin-nav-heading mt-4">CUSTOMER SERVICES</p>
+      <a class="admin-nav-link" href="consultations.html"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Consultations</span></a>
+      <a class="admin-nav-link" href="reviews.html"><i class="fa-regular fa-star" aria-hidden="true"></i><span>Reviews</span></a>
+      <p class="admin-nav-heading mt-4">INSIGHTS & CONTROL</p>
+      <a class="admin-nav-link " href="reports.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Reports</span></a>
+      <a class="admin-nav-link is-active" href="settings.html" aria-current="page"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Store settings</span></a>
+      <a class="admin-nav-link " href="access.html"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Team & permissions</span></a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <div class="admin-sidebar-profile"><span class="admin-avatar">SA</span><span class="admin-profile-copy"><strong>Store administrator</strong><small>Preview workspace</small></span></div>
+      <button class="admin-logout-btn" type="button" id="adminLogout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Exit preview</span></button>
+    </div>
+  </aside>
+  <div class="admin-main-wrap">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <button class="admin-menu-toggle" type="button" data-sidebar-toggle aria-label="Open navigation" aria-controls="adminSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+        <div class="admin-breadcrumb"><a href="index.html">Herbora</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><strong>Store settings</strong></div>
+      </div>
+      <div class="admin-topbar-right">
+        <span class="admin-preview-pill"><span></span> PREVIEW MODE</span>
+        <a class="admin-store-link" href="../index.html" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>View storefront</span></a>
+        <span class="admin-top-avatar" aria-label="Store administrator">SA</span>
+      </div>
+    </header>
+    <main class="admin-content">
+      <section class="admin-page-heading">
+  <div><p class="admin-eyebrow">STORE CONFIGURATION</p><h1>Store settings</h1><p>Manage the basic business information and consultation options shown in the demo storefront.</p></div>
+  <span class="admin-readonly-tag">PHASE 5 · SETTINGS</span>
+</section>
+<section class="admin-preview-banner admin-operations-notice">
+  <span class="admin-banner-icon"><i class="fa-solid fa-flask" aria-hidden="true"></i></span>
+  <div><strong>Browser preview settings</strong><p>Saved values apply only in this browser. Business contact information will appear on the demo contact page, and consultation settings will be used by the demo booking calendar.</p></div>
+</section>
+<form id="storeSettingsForm" class="admin-settings-layout" novalidate>
+  <section class="admin-panel admin-settings-panel">
+    <div class="admin-panel-heading"><div><p class="admin-eyebrow">BUSINESS PROFILE</p><h2>Store information</h2><p>Keep these details consistent across the storefront.</p></div></div>
+    <div class="admin-form-grid">
+      <div class="admin-form-field admin-form-wide"><label for="settingName">Store display name <span>*</span></label><input class="form-control" id="settingName" maxlength="80" required></div>
+      <div class="admin-form-field"><label for="settingEmail">Customer support email</label><input class="form-control" id="settingEmail" type="email" maxlength="120" placeholder="hello@example.com"></div>
+      <div class="admin-form-field"><label for="settingPhone">Business phone number</label><input class="form-control" id="settingPhone" type="tel" maxlength="24" placeholder="+234..."></div>
+      <div class="admin-form-field"><label for="settingWhatsapp">WhatsApp number</label><input class="form-control" id="settingWhatsapp" type="tel" maxlength="24" placeholder="2348012345678"><small>Use an international number or a Nigerian 11-digit mobile number.</small></div>
+      <div class="admin-form-field"><label for="settingAddress">Business / pickup address</label><input class="form-control" id="settingAddress" maxlength="220" placeholder="Street, area, city, state"></div>
+    </div>
+    <div class="admin-settings-footer"><button class="btn admin-primary-btn" type="submit"><i class="fa-solid fa-check me-2"></i>Save store information</button></div>
+  </section>
+  <section class="admin-panel admin-settings-panel">
+    <div class="admin-panel-heading"><div><p class="admin-eyebrow">CONSULTATION BOOKING</p><h2>Availability and fees</h2><p>These options drive the demo consultation calendar.</p></div></div>
+    <div class="admin-form-field"><label>Available days</label><div class="admin-weekday-grid" id="settingWeekdays">
+      <label class="admin-check-card"><input type="checkbox" name="consultDays" value="1"><span><strong>Monday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="2"><span><strong>Tuesday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="3"><span><strong>Wednesday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="4"><span><strong>Thursday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="5"><span><strong>Friday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="6"><span><strong>Saturday</strong></span></label><label class="admin-check-card"><input type="checkbox" name="consultDays" value="0"><span><strong>Sunday</strong></span></label>
+    </div></div>
+    <div class="admin-form-field mt-3"><label for="settingTimes">Available time slots (WAT)</label><input class="form-control" id="settingTimes" maxlength="160" placeholder="09:00, 10:00, 11:00, 13:00"><small>Enter 24-hour times separated by commas, e.g. 09:00, 13:30, 15:00.</small></div>
+    <div class="admin-form-grid mt-3">
+      <div class="admin-form-field"><label for="settingPaidFee">Paid consultation fee (₦)</label><input class="form-control" type="number" id="settingPaidFee" min="0" step="1" required></div>
+      <div class="admin-form-field"><label for="settingDaysAhead">Booking window (days)</label><input class="form-control" type="number" id="settingDaysAhead" min="1" max="90" step="1" required></div>
+    </div>
+    <div class="admin-settings-footer"><button class="btn admin-primary-btn" type="submit"><i class="fa-solid fa-check me-2"></i>Save all settings</button><button class="btn admin-secondary-btn" type="button" id="resetStoreSettings">Restore demo defaults</button></div>
+  </section>
+</form>
+<p class="admin-detail-footnote">Payment gateway, delivery charges, tax rules and legal policies are not configured here. The storefront currently uses sample delivery and payment logic.</p>
+      <footer class="admin-page-footer"><span>© <span id="adminYear"></span> Herbora · Store administration</span><span>Phase 5 · Operations and launch readiness</span></footer>
+    </main>
+  </div>
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/js/tabler.min.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/admin/js/admin.js"></script>
+  <script src="../assets/admin/js/operations.js"></script>
+</body>
+</html>
