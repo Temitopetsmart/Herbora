@@ -1,12 +1,9 @@
 /**
- * Herbora data repository
- * Browser adapter is used during frontend development. Replace it with the API
- * adapter when the PHP backend is introduced; page modules should depend on
- * this interface rather than localStorage.
+ * Herbora data repository.
+ * The browser adapter is temporary; the API adapter is the future PHP boundary.
  */
 (() => {
   "use strict";
-
   const PREFIX = "herbora_";
   const VERSION_KEY = PREFIX + "schema_version";
   const VERSION = 1;
@@ -16,16 +13,12 @@
     try {
       const value = JSON.parse(localStorage.getItem(key));
       return value == null ? clone(fallback) : value;
-    } catch {
-      return clone(fallback);
-    }
+    } catch { return clone(fallback); }
   };
 
   const safeWrite = (key, value) => {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      return true;
-    } catch (error) {
+    try { localStorage.setItem(key, JSON.stringify(value)); }
+    catch (error) {
       console.error("Herbora storage write failed.", error);
       throw new Error("Your browser could not save this change. Check available storage and try again.");
     }
@@ -61,9 +54,32 @@
     },
   };
 
-  const createApiAdapter = ({ baseUrl = "api", getHeaders = () => ({}) } = {}) => {\n    const request = async (path, options = {}) => {\n      const response = await fetch(`${baseUrl.replace(/\\/$/, "")}/${path}`, {\n        credentials: "same-origin",\n        headers: { "Accept": "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...getHeaders() },\n        ...options,\n      });\n      const payload = response.status === 204 ? null : await response.json().catch(() => null);\n      if (!response.ok) throw new Error(payload?.message || `Request failed (${response.status}).`);\n      return payload?.data ?? payload;\n    };\n    return {\n      get: (key, fallback = null) => request(`${encodeURIComponent(key)}`).then((v) => v ?? fallback),\n      set: (key, value) => request(`${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ data: value }) }),\n      remove: (key) => request(`${encodeURIComponent(key)}`, { method: "DELETE" }),\n      list: (key) => request(`${encodeURIComponent(key)}`).then((v) => Array.isArray(v) ? v : []),\n      create: (key, record) => request(`${encodeURIComponent(key)}`, { method: "POST", body: JSON.stringify(record) }),\n      update: (key, id, changes) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(changes) }),\n      delete: (key, id) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "DELETE" }),\n    };\n  };\n\n  const Repository = {
+  const createApiAdapter = ({ baseUrl = "api", getHeaders = () => ({}) } = {}) => {
+    const request = async (path, options = {}) => {
+      const response = await fetch(`${baseUrl.replace(/\/$/, "")}/${path}`, {
+        credentials: "same-origin",
+        headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...getHeaders() },
+        ...options,
+      });
+      const payload = response.status === 204 ? null : await response.json().catch(() => null);
+      if (!response.ok) throw new Error(payload?.message || `Request failed (${response.status}).`);
+      return payload?.data ?? payload;
+    };
+    return {
+      get: (key, fallback = null) => request(encodeURIComponent(key)).then((value) => value ?? fallback),
+      set: (key, value) => request(encodeURIComponent(key), { method: "PUT", body: JSON.stringify({ data: value }) }),
+      remove: (key) => request(encodeURIComponent(key), { method: "DELETE" }),
+      list: (key) => request(encodeURIComponent(key)).then((value) => Array.isArray(value) ? value : []),
+      create: (key, record) => request(encodeURIComponent(key), { method: "POST", body: JSON.stringify(record) }),
+      update: (key, id, changes) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(changes) }),
+      delete: (key, id) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    };
+  };
+
+  const Repository = {
     adapter: browserAdapter,
-    createApiAdapter,\n    configure(adapter) {
+    createApiAdapter,
+    configure(adapter) {
       if (!adapter || typeof adapter.get !== "function" || typeof adapter.set !== "function") {
         throw new TypeError("A valid Herbora repository adapter is required.");
       }
@@ -93,6 +109,6 @@
     version: VERSION,
     isBrowserAdapter: true,
     backendReady: true,
-    note: "Browser persistence is temporary. Replace the adapter with the PHP API adapter before production.",
+    note: "Browser persistence is temporary. Configure the PHP API adapter before production.",
   });
 })();
