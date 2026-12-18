@@ -25,18 +25,18 @@ const productCard = (product) =>
       '</div>' +
       '<div class="product-body">' +
         '<div class="product-card-meta">' +
-          '<span class="product-category">' + categoryName(product.category) + '</span>' +
+          '<span class="product-category">' + esc(categoryName(product.category)) + '</span>' +
           '<span class="stock-label ' + (product.inStock ? "is-available" : "is-unavailable") + '">' +
             (product.inStock ? "In stock" : "Unavailable") +
           '</span>' +
         '</div>' +
-        '<h3><a href="' + productUrl(product) + '">' + product.name + '</a></h3>' +
+        '<h3><a href="' + productUrl(product) + '">' + esc(product.name) + '</a></h3>' +
         '<div class="product-card-foot">' +
-          '<div><span class="meta product-size">' + product.size + '</span>' +
+          '<div><span class="meta product-size">' + esc(product.size) + '</span>' +
           '<strong class="price">' + money(product.price) + '</strong></div>' +
           '<button type="button" class="btn btn-herb product-add" data-add="' + product.id + '"' +
             (product.inStock ? "" : " disabled") +
-            ' aria-label="' + (product.inStock ? "Add " + product.name + " to basket" : product.name + " is unavailable") + '">' +
+            ' aria-label="' + esc(product.inStock ? "Add " + product.name + " to basket" : product.name + " is unavailable") + '">' +
             '<i class="fa-solid fa-plus" aria-hidden="true"></i>' +
           '</button>' +
         '</div>' +

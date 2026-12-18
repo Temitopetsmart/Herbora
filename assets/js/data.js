@@ -254,3 +254,38 @@ HERBORA.productReviews = {
     },
   ],
 };
+
+
+/* Admin catalogue preview overrides. PHP/MySQL will replace this browser storage layer. */
+(() => {
+  try {
+    const savedCategories = JSON.parse(localStorage.getItem("herbora_categories"));
+    const savedProducts = JSON.parse(localStorage.getItem("herbora_products"));
+
+    if (Array.isArray(savedCategories)) {
+      HERBORA.categories = savedCategories.filter((category) =>
+        category && typeof category.id === "string" && typeof category.name === "string"
+      );
+    }
+
+    if (Array.isArray(savedProducts)) {
+      HERBORA.products = savedProducts.filter((product) =>
+        product && Number.isFinite(Number(product.id)) &&
+        typeof product.slug === "string" && typeof product.name === "string" &&
+        typeof product.category === "string"
+      ).map((product) => ({
+        ...product,
+        id: Number(product.id),
+        price: Math.max(0, Number(product.price) || 0),
+        inStock: Boolean(product.inStock),
+        featured: Boolean(product.featured),
+        best: Boolean(product.best),
+        size: String(product.size || ""),
+        description: String(product.description || ""),
+        image: String(product.image || ""),
+      }));
+    }
+  } catch (error) {
+    console.warn("Herbora catalogue preview data could not be loaded.", error);
+  }
+})();
