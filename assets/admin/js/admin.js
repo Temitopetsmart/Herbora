@@ -235,7 +235,6 @@
 
     if (event.target.closest("[data-sidebar-toggle]")) {
       document.body.classList.add("admin-sidebar-open");
-      const toggle = get("adminSidebar")?.querySelector("[data-sidebar-toggle]");
       event.target.closest("[data-sidebar-toggle]").setAttribute("aria-expanded", "true");
       return;
     }
