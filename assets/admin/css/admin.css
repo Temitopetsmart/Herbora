@@ -670,6 +670,9 @@ button, input { font: inherit; }
   .admin-dashboard-grid, .admin-lower-grid { grid-template-columns: minmax(0, 1fr) minmax(280px, .8fr); }
 }
 @media (max-width: 767px) {
+  .admin-login-layout { grid-template-columns: 1fr; }
+  .admin-login-story { display: none; }
+  .admin-login-main { min-height: 100vh; }
   .admin-topbar { min-height: 62px; padding: 0 17px; }
   .admin-topbar-left, .admin-topbar-right { gap: 11px; }
   .admin-preview-pill { padding: 6px 7px; font-size: 7px; }
