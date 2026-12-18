@@ -68,3 +68,20 @@ Added `admin/orders.html` and `assets/admin/js/orders.js` for the browser-based 
 Payment status is **read-only** in this phase. The admin cannot mark a payment as paid, pending, failed or cancelled. The checkout/payment flow remains the only source of payment status in the browser demo. Fulfilment progression is blocked until `paymentStatus` is already `paid`. The admin also cannot skip or reverse fulfilment milestones.
 
 Changes are written to the existing `herbora_orders` localStorage record. Customer order details and the tracking page read that same record in the same browser. This is a local preview, not shared storage or a production order-management backend.
+
+
+## Phase 4 — Customer services
+
+Added the customer register and customer-service management screens:
+
+- \`admin/customers.html\`: search and filter customer accounts, review order/consultation/review counts, and inspect saved addresses and order history. Customer profile details are read-only. Password hashes and authentication data are not displayed.
+- \`admin/consultations.html\`: search and filter bookings by status, type and payment record; inspect customer details and the booking reason; mark a confirmed appointment as completed after its scheduled time, or cancel an open booking.
+- \`admin/reviews.html\`: review customer-submitted feedback, filter by moderation state and product, view reported submissions, approve and publish, reject, or dismiss a report while keeping a published review live.
+- \`assets/admin/js/customer-services.js\`: browser-preview customer lookups, consultation status updates and review moderation.
+- \`assets/admin/css/admin.css\`: responsive Phase 4 tables, profile details, status labels and dialogs.
+
+Customer records are read from \`herbora_users\`; purchase activity from \`herbora_orders\`; consultation activity from \`herbora_bookings\`; and review moderation from \`herbora_reviews\` and \`herbora_reports\`. A completed or cancelled booking update does not modify its payment status. Paid consultation cancellation is only recorded in this preview; no refund is processed. Rejected reviews remain stored but are hidden by the existing storefront review renderer.
+
+### Phase 4 limitation
+
+All customer and service data remains local to the browser where it was created. GitHub Pages does not provide shared storage, server-side permissions, private customer records or real payment/refund operations. Replace this preview with PHP/MySQL APIs and authenticated role-based access before handling real customers.
