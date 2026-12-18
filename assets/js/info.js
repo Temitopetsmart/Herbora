@@ -5,9 +5,9 @@
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
   const storeConfig = HERBORA.config;
-  const contactEmail = /^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(storeConfig.email || "")) ? String(storeConfig.email).trim() : "";
+  const contactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(storeConfig.email || "")) ? String(storeConfig.email).trim() : "";
   const contactPhone = /^[+0-9 ()-]{7,24}$/.test(String(storeConfig.phone || "")) ? String(storeConfig.phone).trim() : "";
-  const contactWhatsApp = String(storeConfig.whatsapp || "").replace(/\\D/g, "");
+  const contactWhatsApp = String(storeConfig.whatsapp || "").replace(/\D/g, "");
   const parts = (list) =>
     list.map(([h, t]) => `<h2 class="h5 mt-4">${h}</h2><p>${t}</p>`).join("");
 
