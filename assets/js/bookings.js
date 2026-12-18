@@ -77,11 +77,11 @@ const Bookings = (() => {
       .reverse();
 
   const create = (userId, { type, date, time, name, phone, reason }) => {
-    const cleanName = String(name || "").trim().replace(/\\s+/g, " ");
+    const cleanName = String(name || "").trim().replace(/\s+/g, " ");
     const cleanPhone = String(phone || "").trim();
     const cleanReason = String(reason || "").trim();
     if (!userId || !Consult.types[type] || !available(date, time)) return null;
-    if (cleanName.length < 2 || cleanName.length > 60 || !/^\\+?[0-9\\s-]{7,16}$/.test(cleanPhone) || cleanReason.length < 5 || cleanReason.length > 300) return null;
+    if (cleanName.length < 2 || cleanName.length > 60 || !/^\+?[0-9\s-]{7,16}$/.test(cleanPhone) || cleanReason.length < 5 || cleanReason.length > 300) return null;
     // Starting a new booking releases this customer's unpaid one
     forUser(userId)
       .filter((b) => b.status === "Awaiting payment")
