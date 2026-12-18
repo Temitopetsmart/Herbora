@@ -61,9 +61,9 @@
     },
   };
 
-  const Repository = {
+  const createApiAdapter = ({ baseUrl = "api", getHeaders = () => ({}) } = {}) => {\n    const request = async (path, options = {}) => {\n      const response = await fetch(`${baseUrl.replace(/\\/$/, "")}/${path}`, {\n        credentials: "same-origin",\n        headers: { "Accept": "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...getHeaders() },\n        ...options,\n      });\n      const payload = response.status === 204 ? null : await response.json().catch(() => null);\n      if (!response.ok) throw new Error(payload?.message || `Request failed (${response.status}).`);\n      return payload?.data ?? payload;\n    };\n    return {\n      get: (key, fallback = null) => request(`${encodeURIComponent(key)}`).then((v) => v ?? fallback),\n      set: (key, value) => request(`${encodeURIComponent(key)}`, { method: "PUT", body: JSON.stringify({ data: value }) }),\n      remove: (key) => request(`${encodeURIComponent(key)}`, { method: "DELETE" }),\n      list: (key) => request(`${encodeURIComponent(key)}`).then((v) => Array.isArray(v) ? v : []),\n      create: (key, record) => request(`${encodeURIComponent(key)}`, { method: "POST", body: JSON.stringify(record) }),\n      update: (key, id, changes) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "PATCH", body: JSON.stringify(changes) }),\n      delete: (key, id) => request(`${encodeURIComponent(key)}/${encodeURIComponent(id)}`, { method: "DELETE" }),\n    };\n  };\n\n  const Repository = {
     adapter: browserAdapter,
-    configure(adapter) {
+    createApiAdapter,\n    configure(adapter) {
       if (!adapter || typeof adapter.get !== "function" || typeof adapter.set !== "function") {
         throw new TypeError("A valid Herbora repository adapter is required.");
       }
