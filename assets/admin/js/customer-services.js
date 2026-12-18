@@ -13,7 +13,7 @@
   const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this update.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
-  const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
+  const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
   const apptDate=b=>{const d=new Date((b.date||"")+"T00:00:00Z");return Number.isNaN(d.getTime())?"—":new Intl.DateTimeFormat("en-NG",{weekday:"short",day:"numeric",month:"short",year:"numeric",timeZone:"UTC"}).format(d);};
   const apptTime=b=>Date.parse((b.date||"")+"T"+(b.time||"00:00")+":00+01:00");
   function toast(message){const el=$("adminToast");if(!el)return;el.textContent=message;el.classList.add("is-visible");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("is-visible"),3000);}
@@ -99,7 +99,7 @@
   }
   function changeBooking(ref,next){
     const all=bookings(),current=all.find(x=>x.ref===ref);if(!current)return toast("Booking not found.");
-    if(next==="Completed"&&(current.status!=="Confirmed"||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
+    if(next==="Completed"&&(current.status!=="Confirmed"||!Number.isFinite(apptTime(current))||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
     if(next==="Cancelled"&&["Cancelled","Completed"].includes(current.status))return toast("This booking is already closed.");
     if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:next,adminUpdatedAt:new Date().toISOString()}:x))){
       close("bookingDialog");renderBookings();toast(next==="Completed"?"Consultation marked as completed.":"Booking cancelled. Payment status was not changed.");
@@ -135,8 +135,13 @@
       '<section class="admin-detail-section"><h3>Moderation status</h3><p>'+badge(state)+(flagged?' <span class="admin-review-reported ms-2"><i class="fa-regular fa-flag"></i> Reported by a shopper</span>':"")+'</p></section>'+
       '<p class="admin-detail-footnote">Approval publishes the review. Rejection hides it from the product page and keeps its record.</p>';
     let buttons='<button class="btn admin-secondary-btn" type="button" data-close-dialog="reviewDialog">Close</button>';
-    buttons+=state==="published"?'<button class="btn admin-secondary-btn" type="button" data-keep-review="'+esc(r.id)+'">Keep published</button>':'<button class="btn admin-primary-btn" type="button" data-approve-review="'+esc(r.id)+'">Approve & publish</button>';
-    if(state!=="rejected")buttons+='<button class="btn admin-danger-btn" type="button" data-reject-review="'+esc(r.id)+'">Reject review</button>';
+    if(state==="published"){
+      if(flagged)buttons+='<button class="btn admin-secondary-btn" type="button" data-keep-review="'+esc(r.id)+'">Keep published</button>';
+      buttons+='<button class="btn admin-danger-btn" type="button" data-reject-review="'+esc(r.id)+'">Hide review</button>';
+    }else{
+      buttons+='<button class="btn admin-primary-btn" type="button" data-approve-review="'+esc(r.id)+'">Approve & publish</button>';
+      if(state!=="rejected")buttons+='<button class="btn admin-danger-btn" type="button" data-reject-review="'+esc(r.id)+'">Reject review</button>';
+    }
     $("reviewDialogActions").innerHTML=buttons;open("reviewDialog");
   }
   function moderateReview(id,next){
