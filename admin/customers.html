@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203b2d">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Customers | Herbora Admin</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/css/tabler.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="../assets/admin/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard-page admin-services-page admin-customers-view">
+  <div class="admin-sidebar-overlay" data-sidebar-close></div>
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-top">
+      <a class="admin-brand admin-brand-light" href="index.html" aria-label="Herbora admin overview">
+        <span class="admin-brand-symbol"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+        <span class="admin-brand-copy"><strong>herbora</strong><small>ADMINISTRATION</small></span>
+      </a>
+      <span class="admin-workspace-tag">STORE WORKSPACE</span>
+    </div>
+    <nav class="admin-nav" aria-label="Main administration">
+      <p class="admin-nav-heading">WORKSPACE</p>
+      <a class="admin-nav-link" href="index.html"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Overview</span></a>
+      <p class="admin-nav-heading mt-4">STORE MANAGEMENT</p>
+      <a class="admin-nav-link" href="products.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span>Products</span></a>
+      <a class="admin-nav-link" href="categories.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Categories</span></a>
+      <a class="admin-nav-link" href="orders.html"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Orders</span></a>
+      <a class="admin-nav-link is-active" href="customers.html" aria-current="page"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Customers</span></a>
+      <p class="admin-nav-heading mt-4">CUSTOMER SERVICES</p>
+      <a class="admin-nav-link " href="consultations.html"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Consultations</span></a>
+      <a class="admin-nav-link " href="reviews.html"><i class="fa-regular fa-star" aria-hidden="true"></i><span>Reviews</span></a>
+      <p class="admin-nav-heading mt-4">INSIGHTS & CONTROL</p>
+      <a class="admin-nav-link is-upcoming" href="#" data-upcoming="Phase 5"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Reports</span></a>
+      <a class="admin-nav-link is-upcoming" href="#" data-upcoming="Phase 5"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Store settings</span></a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <div class="admin-sidebar-profile"><span class="admin-avatar">SA</span><span class="admin-profile-copy"><strong>Store administrator</strong><small>Preview workspace</small></span></div>
+      <button class="admin-logout-btn" type="button" id="adminLogout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Exit preview</span></button>
+    </div>
+  </aside>
+  <div class="admin-main-wrap">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <button class="admin-menu-toggle" type="button" data-sidebar-toggle aria-label="Open navigation" aria-controls="adminSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+        <div class="admin-breadcrumb"><a href="index.html">Herbora</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><strong>Customers</strong></div>
+      </div>
+      <div class="admin-topbar-right">
+        <span class="admin-preview-pill"><span></span> PREVIEW MODE</span>
+        <a class="admin-store-link" href="../index.html" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>View storefront</span></a>
+        <span class="admin-top-avatar" aria-label="Store administrator">SA</span>
+      </div>
+    </header>
+    <main class="admin-content">
+      <section class="admin-page-heading">
+  <div><p class="admin-eyebrow">CUSTOMER RELATIONSHIPS</p><h1>Customers</h1><p>Review customer accounts, purchase history and service activity recorded in this browser.</p></div>
+  <span class="admin-readonly-tag">PHASE 4 · CUSTOMER RECORDS</span>
+</section>
+<section class="admin-preview-banner admin-services-notice">
+  <span class="admin-banner-icon"><i class="fa-solid fa-database" aria-hidden="true"></i></span>
+  <div><strong>Customer records are read-only</strong><p>Use this page to review account details and activity. Personal details, passwords and payment records cannot be edited here.</p></div>
+</section>
+<section class="admin-catalogue-stats admin-service-stats" aria-label="Customer summary">
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-green"><i class="fa-solid fa-users"></i></span><div><small>Total customers</small><strong id="customerTotal">0</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-blue"><i class="fa-solid fa-bag-shopping"></i></span><div><small>Customers with orders</small><strong id="customerBuyers">0</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-sand"><i class="fa-solid fa-repeat"></i></span><div><small>Repeat customers</small><strong id="customerRepeat">0</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-lilac"><i class="fa-regular fa-calendar-check"></i></span><div><small>Consultations booked</small><strong id="customerBookings">0</strong></div></article>
+</section>
+<section class="admin-panel admin-service-panel">
+  <div class="admin-catalogue-toolbar"><div><p class="admin-eyebrow">CUSTOMER REGISTER</p><h2>All customers <span id="customerCount">0 records</span></h2></div><button class="btn admin-secondary-btn" type="button" id="refreshCustomers"><i class="fa-solid fa-arrows-rotate me-2"></i>Refresh</button></div>
+  <div class="admin-filter-row">
+    <label class="admin-search-box"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i><input id="customerSearch" type="search" placeholder="Search name, email or phone..." aria-label="Search customers"></label>
+    <select class="form-select admin-filter-select" id="customerActivityFilter" aria-label="Filter customers by activity"><option value="">All customers</option><option value="buyers">Customers with orders</option><option value="repeat">Repeat customers</option><option value="bookings">Customers with consultations</option></select>
+    <select class="form-select admin-filter-select" id="customerSort" aria-label="Sort customers"><option value="name">Name A–Z</option><option value="orders">Most orders</option><option value="spend">Highest spend</option></select>
+  </div>
+  <div class="admin-table-wrap">
+    <table class="admin-table admin-service-table"><thead><tr><th>Customer</th><th>Contact</th><th>Orders</th><th>Consultations</th><th>Reviews</th><th class="text-end">Paid spend</th><th class="text-end">Details</th></tr></thead>
+    <tbody id="customersTableBody"><tr><td colspan="7" class="admin-empty-cell">Loading customers...</td></tr></tbody></table>
+  </div>
+  <div class="admin-table-footer"><span id="customerResultsLabel">Showing 0 customers</span><span>Account creation dates are not recorded in this demo.</span></div>
+</section>
+      <footer class="admin-page-footer"><span>© <span id="adminYear"></span> Herbora · Store administration</span><span>Phase 4 · Customer services</span></footer>
+    </main>
+  </div>
+  <dialog class="admin-dialog admin-wide-dialog" id="customerDialog" aria-labelledby="customerDialogTitle">
+  <div class="admin-dialog-form">
+    <div class="admin-dialog-head"><div><p class="admin-eyebrow">CUSTOMER PROFILE</p><h2 id="customerDialogTitle">Customer details</h2><p>Account information and activity summary.</p></div><button class="admin-dialog-close" type="button" data-close-dialog="customerDialog" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div id="customerDialogBody" class="admin-detail-body"></div>
+    <div class="admin-dialog-actions"><button class="btn admin-primary-btn" type="button" data-close-dialog="customerDialog">Close</button></div>
+  </div>
+</dialog>
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/js/tabler.min.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/admin/js/admin.js"></script>
+  <script src="../assets/admin/js/customer-services.js"></script>
+</body>
+</html>
