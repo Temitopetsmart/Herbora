@@ -3,231 +3,111 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#203b2d" />
     <link rel="icon" href="favicon.svg" type="image/svg+xml" />
-    <title>Herbora | Herbal Wellness, Naturally</title>
-    <meta
-      name="description"
-      content="Herbora demonstration store for branded herbal products in Nigeria."
-    />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700&display=swap"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-      rel="stylesheet"
-    />
-    <link
-      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
-      rel="stylesheet"
-    />
+    <meta name="description" content="Explore Herbora's herbal blends, teas, botanicals and body-care collection. Shop online in Nigeria." />
+    <title>Herbora | Herbal Blends, Teas & Botanicals</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="preconnect" href="https://images.unsplash.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet" />
     <link href="assets/css/style.css" rel="stylesheet" />
   </head>
-  <body>
+  <body class="home-page">
     <div id="site-header"></div>
-
     <main>
-      <!-- Hero -->
       <section class="hero">
         <div class="container">
-          <div class="row align-items-center gy-5 gx-lg-5">
+          <div class="row align-items-center g-4 g-xl-5">
             <div class="col-lg-6">
-              <p class="script-line">Rooted in tradition</p>
-              <h1>Herbal goodness, thoughtfully bottled.</h1>
-              <p class="lead">
-                Discover Herbora blends, teas and botanicals. Order online for
-                delivery within Nigeria, or collect from our store.
-              </p>
-              <div class="d-flex flex-wrap gap-3">
-                <a href="shop.html" class="btn btn-herb btn-lg"
-                  >Shop products</a
-                >
-                <a href="consultation.html" class="btn btn-outline-herb btn-lg">
-                  Book a consultation
-                </a>
+              <p class="eyebrow"><span></span> HERBAL WELLNESS, MADE SIMPLE</p>
+              <h1>Make room for <em>natural</em> goodness.</h1>
+              <p class="hero-copy">Discover herbal blends, teas, botanicals and everyday body-care essentials. Browse the collection and find what suits your routine.</p>
+              <div class="hero-actions">
+                <a href="shop.html" class="btn btn-herb btn-lg">Shop the collection <i class="fa-solid fa-arrow-right ms-2"></i></a>
+                <a href="consultation.html" class="btn btn-text-link">Need help choosing?</a>
+              </div>
+              <div class="hero-points">
+                <span><i class="fa-solid fa-bag-shopping"></i> Easy online ordering</span>
+                <span><i class="fa-solid fa-truck-fast"></i> Delivery or store pickup</span>
               </div>
             </div>
-            <div class="col-lg-6">
-              <div class="hero-art" id="heroArt"></div>
-            </div>
+            <div class="col-lg-6"><div class="hero-art" id="heroArt"></div></div>
           </div>
         </div>
       </section>
 
-      <!-- Trust indicators -->
       <section class="trust">
         <div class="container">
-          <div class="row g-4">
-            <div class="col-6 col-lg-3">
-              <i class="fa-solid fa-truck"></i>
-              <h3>Nationwide delivery</h3>
-              <p>Fees based on your location</p>
-            </div>
-            <div class="col-6 col-lg-3">
-              <i class="fa-solid fa-store"></i>
-              <h3>Store pickup</h3>
-              <p>Pay online, collect in person</p>
-            </div>
-            <div class="col-6 col-lg-3">
-              <i class="fa-solid fa-comments"></i>
-              <h3>Guidance available</h3>
-              <p>Talk to us before you buy</p>
-            </div>
-            <div class="col-6 col-lg-3">
-              <i class="fa-solid fa-lock"></i>
-              <h3>Online payment</h3>
-              <p>Simulated in this demo</p>
-            </div>
+          <div class="row g-3">
+            <div class="col-12 col-md-4"><div class="trust-item"><span class="trust-icon"><i class="fa-solid fa-box-open"></i></span><div><h2>Browse with ease</h2><p>Explore products and clear product details.</p></div></div></div>
+            <div class="col-12 col-md-4"><div class="trust-item"><span class="trust-icon"><i class="fa-solid fa-location-dot"></i></span><div><h2>Choose how to receive</h2><p>Delivery or store collection at checkout.</p></div></div></div>
+            <div class="col-12 col-md-4"><div class="trust-item"><span class="trust-icon"><i class="fa-regular fa-comments"></i></span><div><h2>Talk to the team</h2><p>Book a consultation when you need guidance.</p></div></div></div>
           </div>
         </div>
       </section>
 
-      <!-- Categories -->
-      <section class="section" id="categories">
+      <section class="section section-categories" id="categories">
         <div class="container">
-          <header class="section-head">
-            <h2>Shop by category</h2>
-            <p>Choose a category to filter the products below.</p>
+          <header class="section-head section-head--split">
+            <div><p class="eyebrow">FIND YOUR KIND OF HERBORA</p><h2>Shop by category</h2><p>Start with the kind of product you're looking for.</p></div>
+            <a class="section-link" href="shop.html">View all products <i class="fa-solid fa-arrow-right"></i></a>
           </header>
-          <div class="row g-3" id="categoryGrid"></div>
+          <div class="row g-3 g-lg-4" id="categoryGrid"></div>
         </div>
       </section>
 
-      <!-- Featured products -->
-      <section class="section pt-0" id="featured">
+      <section class="section section-products" id="featured">
         <div class="container">
-          <header class="section-head">
-            <h2 id="featuredTitle">Featured products</h2>
-            <p>Sample products and prices for demonstration.</p>
-            <button class="btn btn-link link-herb d-none" id="clearFilter">
-              Show featured again
-            </button>
+          <header class="section-head section-head--split">
+            <div><p class="eyebrow">A LOOK AT THE COLLECTION</p><h2 id="featuredTitle">Featured products</h2><p>Take a closer look at selected products from the range.</p></div>
+            <a class="section-link" href="shop.html">Shop everything <i class="fa-solid fa-arrow-right"></i></a>
           </header>
+          <div class="text-end mb-3"><button class="btn btn-sm btn-outline-herb d-none" id="clearFilter" type="button">Show featured products</button></div>
           <div class="row g-3 g-md-4" id="featuredGrid"></div>
+          <p class="photo-disclaimer">Product photographs are illustrative stock images for this preview. Official product photographs and packaging will replace them.</p>
         </div>
       </section>
 
-      <!-- Brand introduction -->
-      <section class="section band" id="about">
+      <section class="section story-section" id="about">
         <div class="container">
-          <div class="row align-items-center gy-5 gx-lg-5">
-            <div class="col-lg-5">
-              <div class="about-art" id="aboutArt"></div>
-            </div>
-            <div class="col-lg-6 offset-lg-1">
-              <h2>A home-grown herbal brand</h2>
-              <p>
-                Herbora brings familiar Nigerian herbal preparations into a
-                clean, convenient shopping experience: clear labels, clear
-                prices and someone to speak to when you are unsure.
-              </p>
-              <p class="note">
-                Placeholder story. The business owner's own history goes here.
-              </p>
+          <div class="row align-items-center g-4 g-xl-5">
+            <div class="col-lg-6"><div class="story-image-wrap" id="aboutArt"></div></div>
+            <div class="col-lg-6">
+              <p class="eyebrow">A CLOSER LOOK AT HERBORA</p>
+              <h2 class="story-title">A thoughtful way to explore herbal products.</h2>
+              <p class="story-copy">Herbora brings its product range into one convenient place. Browse the collection, compare pack sizes, review product information and choose how you'd like to receive your order.</p>
+              <p class="story-copy">As the brand grows, this space will tell the story behind the business, the people and the products.</p>
+              <a href="info.html?p=about" class="section-link">More about Herbora <i class="fa-solid fa-arrow-right"></i></a>
+              <p class="photo-disclaimer mt-4">The photography shown here is for visual direction and is not a representation of the final product packaging.</p>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- Why choose -->
-      <section class="section">
+      <section class="section shopping-notes">
         <div class="container">
-          <header class="section-head"><h2>Why choose Herbora</h2></header>
-          <div class="row g-4 why">
-            <div class="col-md-4">
-              <i class="fa-solid fa-leaf"></i>
-              <h3>Clear product information</h3>
-              <p>
-                Pack size, availability and ingredients shown once verified.
-              </p>
-            </div>
-            <div class="col-md-4">
-              <i class="fa-solid fa-bag-shopping"></i>
-              <h3>Simple ordering</h3>
-              <p>Add to your basket without creating an account first.</p>
-            </div>
-            <div class="col-md-4">
-              <i class="fa-solid fa-user-group"></i>
-              <h3>A person to ask</h3>
-              <p>Book a session if you need help choosing a product.</p>
-            </div>
-          </div>
-          <div class="stats" aria-label="Sample statistics">
-            <div><strong>500+</strong><span>orders delivered</span></div>
-            <div><strong>20</strong><span>states reached</span></div>
-            <div><strong>4.8/5</strong><span>average rating</span></div>
-            <p>
-              Sample figures for layout only. Real figures will replace them.
-            </p>
+          <header class="section-head section-head--center"><p class="eyebrow">A SIMPLE SHOPPING EXPERIENCE</p><h2>Everything you need, in one place.</h2></header>
+          <div class="row g-4">
+            <div class="col-md-4"><article class="benefit"><span><i class="fa-solid fa-magnifying-glass"></i></span><h3>Find what you need</h3><p>Search the collection or browse by product category.</p></article></div>
+            <div class="col-md-4"><article class="benefit"><span><i class="fa-solid fa-basket-shopping"></i></span><h3>Build your basket</h3><p>Save products, adjust quantities and review your basket.</p></article></div>
+            <div class="col-md-4"><article class="benefit"><span><i class="fa-solid fa-comments"></i></span><h3>Get product guidance</h3><p>Arrange a consultation if you need help with the range.</p></article></div>
           </div>
         </div>
       </section>
 
-      <!-- Best sellers -->
-      <section class="section pt-0">
-        <div class="container">
-          <header class="section-head">
-            <h2>Best sellers</h2>
-            <p>Sample selection, not based on real sales.</p>
-          </header>
-          <div class="row g-3 g-md-4" id="bestGrid"></div>
-        </div>
-      </section>
-
-      <!-- Reviews -->
-      <section class="section band">
-        <div class="container">
-          <header class="section-head">
-            <h2>What customers say</h2>
-            <p>Sample reviews. These are not real customers.</p>
-          </header>
-          <div class="row g-4" id="reviewGrid"></div>
-        </div>
-      </section>
-
-      <!-- Consultation -->
-      <section class="section" id="consultation">
+      <section class="section section-consultation" id="consultation">
         <div class="container">
           <div class="consult">
-            <div>
-              <h2>Not sure what to choose?</h2>
-              <p>
-                Book a session and we will help you understand our products.
-                This is not a medical diagnosis and does not replace a qualified
-                healthcare professional.
-              </p>
-            </div>
-            <a class="btn btn-ivory btn-lg" href="consultation.html">
-              Book a consultation
-            </a>
+            <div><p class="eyebrow">WE'RE HERE TO HELP</p><h2>Not sure where to start?</h2><p>Book a consultation to ask questions about the product range and get help navigating the collection.</p></div>
+            <a class="btn btn-ivory btn-lg" href="consultation.html">Book a consultation <i class="fa-solid fa-arrow-right ms-2"></i></a>
           </div>
-        </div>
-      </section>
-
-      <!-- Newsletter -->
-      <section class="section pt-0">
-        <div class="container newsletter">
-          <h2>Stay in the loop</h2>
-          <p>News about products and offers.</p>
-          <form id="newsletterForm" novalidate>
-            <label for="newsletterEmail" class="visually-hidden"
-              >Email address</label
-            >
-            <input
-              type="email"
-              id="newsletterEmail"
-              class="form-control"
-              placeholder="Your email address"
-              required
-            />
-            <button class="btn btn-herb" type="submit">Subscribe</button>
-          </form>
         </div>
       </section>
     </main>
-
     <div id="site-footer"></div>
-
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
     <script src="assets/js/data.js"></script>
