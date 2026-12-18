@@ -289,3 +289,26 @@ HERBORA.productReviews = {
     console.warn("Herbora catalogue preview data could not be loaded.", error);
   }
 })();
+
+
+/* Store profile overrides from the Phase 5 browser settings preview. */
+(() => {
+  try {
+    const saved = JSON.parse(localStorage.getItem("herbora_store_settings"));
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
+    const fields = {
+      storeName: "name",
+      email: "email",
+      phone: "phone",
+      whatsapp: "whatsapp",
+      address: "address",
+    };
+    Object.entries(fields).forEach(([source, target]) => {
+      if (typeof saved[source] === "string" && saved[source].trim()) {
+        HERBORA.config[target] = saved[source].trim();
+      }
+    });
+  } catch (error) {
+    console.warn("Herbora store settings could not be loaded.", error);
+  }
+})();
