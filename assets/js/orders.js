@@ -23,7 +23,7 @@ const Orders = (() => {
     if (!userId) throw new Error("Please log in before placing an order.");
     if (!Array.isArray(lines) || !lines.length) throw new Error("Your basket is empty.");
     if (!["delivery", "pickup"].includes(method)) throw new Error("Choose a valid fulfilment method.");
-    if (!contact || String(contact.name || "").trim().length < 2 || !/^\\+?[0-9\\s-]{7,16}$/.test(String(contact.phone || "").trim())) {
+    if (!contact || String(contact.name || "").trim().length < 2 || !/^\+?[0-9\s-]{7,16}$/.test(String(contact.phone || "").trim())) {
       throw new Error("Enter a valid customer name and phone number.");
     }
     if (method === "delivery" && (!address || !Delivery.states.includes(address.state) || !String(address.area || "").trim() || !String(address.street || "").trim())) {
