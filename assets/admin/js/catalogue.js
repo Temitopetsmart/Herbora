@@ -51,7 +51,7 @@
     try {
       const parsed = new URL(url, location.href);
       if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return "";
-      return url;
+      return parsed.href;
     } catch {
       return "";
     }
