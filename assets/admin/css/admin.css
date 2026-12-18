@@ -1323,3 +1323,201 @@ button, input { font: inherit; }
     font-size: .94rem;
   }
 }
+
+
+/* ===== Strong admin typography scale: clear and comfortable ===== */
+/* This intentionally overrides the small legacy sizes used throughout the preview. */
+body.admin-dashboard-page,
+body.admin-login-page {
+  font-family: "DM Sans", Arial, sans-serif !important;
+  font-size: 17px !important;
+  line-height: 1.65 !important;
+}
+.admin-main-wrap,
+.admin-content,
+.admin-content p,
+.admin-content li,
+.admin-content label,
+.admin-content span:not(.admin-stat-icon):not(.admin-avatar):not(.admin-top-avatar) {
+  font-family: "DM Sans", Arial, sans-serif;
+}
+.admin-main-wrap { font-size: 16px !important; }
+.admin-content { font-size: 16px !important; }
+.admin-content p,
+.admin-content li { font-size: 16px; line-height: 1.65; }
+
+/* Sidebar and top navigation */
+.admin-sidebar { width: 270px; }
+.admin-main-wrap { margin-left: 270px; }
+.admin-nav-link {
+  min-height: 48px !important;
+  font-size: 15px !important;
+  line-height: 1.45 !important;
+  gap: 13px !important;
+}
+.admin-nav-link > i { font-size: 16px !important; }
+.admin-nav-heading { font-size: 11px !important; letter-spacing: 1.5px; }
+.admin-workspace-tag { font-size: 10px !important; }
+.admin-brand-copy strong,
+.admin-sidebar-top .admin-brand-copy strong { font-size: 26px !important; }
+.admin-brand-copy small { font-size: 10px !important; letter-spacing: 1.7px; }
+.admin-profile-copy strong { font-size: 13px !important; }
+.admin-profile-copy small { font-size: 11px !important; }
+.admin-avatar { font-size: 12px !important; }
+.admin-logout-btn { min-height: 44px !important; font-size: 14px !important; }
+.admin-breadcrumb { font-size: 14px !important; }
+.admin-breadcrumb i { font-size: 10px !important; }
+.admin-preview-pill { font-size: 10px !important; padding: 8px 11px; }
+.admin-store-link { font-size: 14px !important; }
+
+/* Page titles, descriptions and notices */
+.admin-page-heading h1 { font-size: clamp(34px, 3vw, 42px) !important; line-height: 1.2 !important; }
+.admin-page-heading > div:first-child > p:last-child,
+.admin-page-heading > div > p:not(.admin-eyebrow) {
+  font-size: 16px !important;
+  line-height: 1.65 !important;
+}
+.admin-eyebrow { font-size: 12px !important; letter-spacing: 1.7px; }
+.admin-date-card { font-size: 13px !important; padding: 11px 14px; }
+.admin-preview-banner strong { font-size: 15px !important; }
+.admin-preview-banner p { font-size: 14px !important; line-height: 1.6 !important; }
+.admin-banner-tag { font-size: 10px !important; }
+
+/* Dashboard summary cards and panels */
+.admin-stat-label { font-size: 14px !important; }
+.admin-stat-value { font-size: clamp(29px, 2.4vw, 36px) !important; }
+.admin-stat-foot { font-size: 12px !important; line-height: 1.5 !important; }
+.admin-panel-heading h2,
+.admin-orders-toolbar h2 { font-size: 22px !important; line-height: 1.35 !important; }
+.admin-panel-heading p:not(.admin-eyebrow) { font-size: 14px !important; line-height: 1.6 !important; }
+.admin-panel-heading a,
+.admin-inline-link { font-size: 14px !important; }
+
+/* Tables: make customer, order, product and review data genuinely readable */
+.admin-table,
+.admin-detail-table,
+.admin-permission-table {
+  font-size: 14px !important;
+}
+.admin-table th,
+.admin-detail-table th,
+.admin-permission-table th {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+  letter-spacing: .035em;
+}
+.admin-table td,
+.admin-detail-table td,
+.admin-permission-table td {
+  font-size: 14px !important;
+  line-height: 1.6 !important;
+}
+.admin-table small,
+.admin-table td small,
+.admin-service-person small,
+.admin-service-contact small {
+  font-size: 12px !important;
+  line-height: 1.5 !important;
+}
+.admin-service-person strong { font-size: 14px !important; }
+.admin-service-avatar { font-size: 13px !important; }
+.admin-service-badge { font-size: 12px !important; padding: .32rem .62rem; }
+
+/* Search, filters, forms and actions */
+.admin-form-field label,
+.admin-form-label,
+.admin-filter-row label {
+  font-size: 14px !important;
+  line-height: 1.5 !important;
+}
+.admin-form-field input,
+.admin-form-field select,
+.admin-form-field textarea,
+.admin-search-box input,
+.admin-filter-select,
+.admin-content input,
+.admin-content select,
+.admin-content textarea {
+  font-size: 15px !important;
+  line-height: 1.5 !important;
+}
+.admin-form-field input,
+.admin-form-field select,
+.admin-search-box input,
+.admin-filter-select {
+  min-height: 46px !important;
+}
+.admin-content button,
+.admin-content .btn,
+.admin-primary-btn {
+  font-size: 14px !important;
+}
+.admin-content .btn,
+.admin-primary-btn { min-height: 42px; }
+.admin-dialog,
+.admin-dialog p,
+.admin-detail-body,
+.admin-detail-list,
+.admin-detail-kv strong,
+.admin-detail-profile p {
+  font-size: 14px !important;
+  line-height: 1.65 !important;
+}
+.admin-detail-profile h3 { font-size: 20px !important; }
+.admin-detail-stat-grid small,
+.admin-detail-kv small { font-size: 12px !important; }
+.admin-detail-stat-grid strong,
+.admin-detail-kv strong { font-size: 14px !important; }
+.admin-page-footer { font-size: 12px !important; }
+
+/* Reports, settings and permissions */
+.admin-report-product-heading > span,
+.admin-report-product-heading > strong,
+.admin-report-breakdown-row > div:first-child { font-size: 14px !important; }
+.admin-report-product > small,
+.admin-security-inline-note,
+.admin-launch-footer { font-size: 13px !important; }
+.admin-weekday-grid .admin-check-card strong,
+.admin-launch-item { font-size: 14px !important; line-height: 1.55 !important; }
+.admin-permission-cell { font-size: 13px !important; }
+
+/* Login preview */
+.admin-login-card h2 { font-size: 38px !important; }
+.admin-login-intro { font-size: 16px !important; }
+.admin-preview-notice strong { font-size: 15px !important; }
+.admin-preview-notice p { font-size: 14px !important; }
+.admin-primary-btn { font-size: 15px !important; }
+.admin-back-link { font-size: 14px !important; }
+.admin-login-footnote { font-size: 12px !important; }
+
+@media (max-width: 991.98px) {
+  .admin-sidebar { width: 270px; }
+  .admin-main-wrap { margin-left: 0; }
+}
+@media (max-width: 767.98px) {
+  body.admin-dashboard-page,
+  body.admin-login-page { font-size: 16px !important; }
+  .admin-content { padding: 25px 16px 22px; }
+  .admin-page-heading h1 { font-size: 32px !important; }
+  .admin-page-heading > div:first-child > p:last-child,
+  .admin-page-heading > div > p:not(.admin-eyebrow) { font-size: 15px !important; }
+  .admin-nav-link { font-size: 15px !important; min-height: 47px !important; }
+  .admin-nav-heading { font-size: 10px !important; }
+  .admin-table,
+  .admin-detail-table,
+  .admin-permission-table { font-size: 13px !important; }
+  .admin-table th,
+  .admin-detail-table th,
+  .admin-permission-table th { font-size: 11px !important; }
+  .admin-table td,
+  .admin-detail-table td,
+  .admin-permission-table td { font-size: 13px !important; }
+  .admin-form-field input,
+  .admin-form-field select,
+  .admin-form-field textarea,
+  .admin-search-box input,
+  .admin-filter-select,
+  .admin-content input,
+  .admin-content select,
+  .admin-content textarea { font-size: 15px !important; }
+}
