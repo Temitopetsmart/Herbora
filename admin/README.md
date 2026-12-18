@@ -85,3 +85,26 @@ Customer records are read from \`herbora_users\`; purchase activity from \`herbo
 ### Phase 4 limitation
 
 All customer and service data remains local to the browser where it was created. GitHub Pages does not provide shared storage, server-side permissions, private customer records or real payment/refund operations. Replace this preview with PHP/MySQL APIs and authenticated role-based access before handling real customers.
+
+
+## Phase 5 — Operations and launch readiness
+
+Added the final operations screens:
+
+- \`admin/reports.html\`: date-filtered order reports, paid revenue, average paid order value, order status and fulfilment breakdowns, top product performance, service queue metrics and CSV export.
+- \`admin/settings.html\`: browser-local business name and contact details, WhatsApp number, pickup address, consultation days and times, paid consultation fee and booking window.
+- \`admin/access.html\`: proposed team roster, role/permission matrix and a ten-point production readiness checklist.
+- \`assets/admin/js/operations.js\`: report calculations/export, settings persistence, role-roster planning and checklist storage.
+- \`assets/admin/css/admin.css\`: responsive reporting, settings, team and launch checklist layouts.
+
+The saved store profile is loaded into \`HERBORA.config\` by \`assets/js/data.js\`. The contact page displays configured address, phone, email and WhatsApp details. Consultation settings are read by \`assets/js/bookings.js\` and apply to the demo calendar and paid consultation price in the same browser.
+
+### Phase 5 limitation and production requirements
+
+Reports and settings are based on browser-local records. The team roster is a planning aid: it does not create administrator accounts, send invitations or enforce roles. The permission matrix is a proposed server-side access model, not active security. The launch checklist is a local tracking aid and does not certify that an item has been completed.
+
+Before launch, move all business and customer data to a PHP/MySQL backend, add real administrator authentication and server-side role checks, use HTTPS and secure sessions, implement CSRF protection and audit logs, integrate and verify a payment gateway, confirm legal/business content, and test backups, restores and all customer/order workflows. Do not use the GitHub Pages preview for real transactions or private customer information.
+
+## Final preview validation
+
+The development preview has been checked for JavaScript syntax, admin navigation, duplicate element IDs, sidebar-only exit control placement, booking/payment state separation, review moderation, settings propagation and report export logic. Final live production readiness still requires real-browser testing on the target hosting environment and the backend/security work listed above.
