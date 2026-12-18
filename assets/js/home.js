@@ -10,7 +10,7 @@
   byId("aboutArt").innerHTML = aboutArt();
 
   categoryGrid.innerHTML = HERBORA.categories.map((category) => {
-    const photo = categoryPhotos[category.id];
+    const photo = category.image || categoryPhotos[category.id] || categoryPhotos.blends;
     return (
       '<div class="col-6 col-lg-3">' +
         '<button type="button" class="category-card" data-category="' + category.id + '"' +
