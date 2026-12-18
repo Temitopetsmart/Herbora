@@ -119,7 +119,7 @@
       const items=arr(order.items).map(item=>(item.name||"Item")+" x "+(item.qty??item.quantity??1)).join("; ");
       rows.push([order.ref,date(order.created),customer.name,customer.email,customer.phone,
         order.method==="pickup"?"Store pickup":"Delivery",order.status,order.paymentStatus,items,
-        order.subtotal,order.deliveryFee,order.total]);
+        order.subtotal,order.fee,order.total]);
     });
     const csv="\uFEFF"+rows.map(row=>row.map(csvCell).join(",")).join("\r\n");
     const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8;"}));
