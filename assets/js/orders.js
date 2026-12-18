@@ -37,6 +37,10 @@ const Orders = (() => {
     if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
       throw new Error("Your basket or delivery details are no longer valid. Review your order and try again.");
     }
+    const quoteData = quote(lines, method, address?.state);
+    if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
+      throw new Error("Your basket or delivery details are no longer valid. Review your order and try again.");
+    }
     const order = {
       ref: unpaid?.ref || code("HB"),
       userId,
