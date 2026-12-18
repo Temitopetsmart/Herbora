@@ -192,7 +192,7 @@
     get("productImage").value = product?.image || "";
     get("productDescription").value = product?.description || "";
     get("productInStock").checked = product ? Boolean(product.inStock) : true;
-    get("productFeatured").checked = Boolean(product?.featured);
+    get("productIsFeatured").checked = Boolean(product?.featured);
     get("productBest").checked = Boolean(product?.best);
     get("productDialog").showModal();
     get("productName").focus();
@@ -254,7 +254,7 @@
         image: get("productImage").value,
         description: get("productDescription").value,
         inStock: get("productInStock").checked,
-        featured: get("productFeatured").checked,
+        featured: get("productIsFeatured").checked,
         best: get("productBest").checked
       }, current);
       products = current
