@@ -1,7 +1,10 @@
 /* Browser-only order model for the Herbora preview. Replace with a server API before launch. */
 const Orders = (() => {
   const KEY = "herbora_orders";
-  const all = () => Store.read(KEY, []);
+  const all = () => {
+    const records = Store.read(KEY, []);
+    return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
+  };
   const code = (prefix) => {
     const random = crypto.randomUUID ? crypto.randomUUID().slice(0, 4) : Math.random().toString(36).slice(2, 6);
     return (prefix + "-" + Date.now().toString(36) + "-" + random).toUpperCase();
