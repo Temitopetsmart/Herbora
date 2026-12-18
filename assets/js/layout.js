@@ -19,12 +19,12 @@
 
   document.getElementById("site-header").outerHTML =
     '<a class="skip-link" href="#main">Skip to content</a>' +
-    '<div class="announce">HERBORA PREVIEW <span>·</span> Product photography is illustrative</div>' +
+    '<div class="announce">' + escapeHtml(String(config.name).toUpperCase()) + ' PREVIEW <span>·</span> Product photography is illustrative</div>' +
     '<nav class="navbar navbar-expand-lg site-nav sticky-top" aria-label="Main navigation">' +
       '<div class="container">' +
-        '<a class="brand" href="index.html" aria-label="Herbora home">' +
+        '<a class="brand" href="index.html" aria-label="' + escapeHtml(config.name) + ' home">' +
           '<span class="brand-mark"><i class="fa-solid fa-leaf"></i></span>' +
-          '<span class="brand-name">herbora<small>HERBAL WELLNESS</small></span>' +
+          '<span class="brand-name">' + escapeHtml(config.name) + '<small>HERBAL WELLNESS</small></span>' +
         '</a>' +
         '<div class="nav-actions d-flex align-items-center order-lg-3">' +
           '<a class="icon-btn" href="wishlist.html" aria-label="My wishlist" title="Wishlist"><i class="fa-regular fa-heart"></i></a>' +
@@ -60,7 +60,7 @@
           '<div class="col-lg-5">' +
             '<a class="brand footer-brand" href="index.html">' +
               '<span class="brand-mark"><i class="fa-solid fa-leaf"></i></span>' +
-              '<span class="brand-name">herbora<small>HERBAL WELLNESS</small></span>' +
+              '<span class="brand-name">' + escapeHtml(config.name) + '<small>HERBAL WELLNESS</small></span>' +
             '</a>' +
             '<p class="footer-intro">Explore the Herbora product collection and discover a simpler way to shop online.</p>' +
           '</div>' +

@@ -1,6 +1,13 @@
 /* Contact, about, FAQ and policy pages: info.html?p=name */
 (() => {
   const draft = `<p class="note">Draft placeholder for review. The business should confirm it, with legal advice, before launch.</p>`;
+  const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+  const storeConfig = HERBORA.config;
+  const contactEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(storeConfig.email || "")) ? String(storeConfig.email).trim() : "";
+  const contactPhone = /^[+0-9 ()-]{7,24}$/.test(String(storeConfig.phone || "")) ? String(storeConfig.phone).trim() : "";
+  const contactWhatsApp = String(storeConfig.whatsapp || "").replace(/\D/g, "");
   const parts = (list) =>
     list.map(([h, t]) => `<h2 class="h5 mt-4">${h}</h2><p>${t}</p>`).join("");
 
@@ -28,7 +35,12 @@
     contact: [
       "Contact us",
       `
-      <p>Store address, phone number and email will be added once supplied.</p>
+      <div class="contact-details">
+        <p><strong>Address:</strong> ${escapeHtml(storeConfig.address || "Not supplied yet")}</p>
+        <p><strong>Phone:</strong> ${contactPhone ? '<a href="tel:' + escapeHtml(contactPhone.replace(/[^+0-9]/g, "")) + '">' + escapeHtml(contactPhone) + '</a>' : "Not supplied yet"}</p>
+        <p><strong>Email:</strong> ${contactEmail ? '<a href="mailto:' + escapeHtml(contactEmail) + '">' + escapeHtml(contactEmail) + '</a>' : "Not supplied yet"}</p>
+        ${contactWhatsApp ? '<p><strong>WhatsApp:</strong> <a href="https://wa.me/' + escapeHtml(contactWhatsApp) + '" target="_blank" rel="noopener">Chat with the store</a></p>' : ""}
+      </div>
       <form id="contactForm">
         <label class="form-label" for="cName">Name</label><input class="form-control mb-3" id="cName" required maxlength="60">
         <label class="form-label" for="cEmail">Email</label><input class="form-control mb-3" id="cEmail" type="email" required>

@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-bs-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#203b2d">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Team & permissions | Herbora Admin</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Lora:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/css/tabler.min.css" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+  <link href="../assets/admin/css/admin.css" rel="stylesheet">
+</head>
+<body class="admin-dashboard-page admin-operations-page admin-access-view">
+  <div class="admin-sidebar-overlay" data-sidebar-close></div>
+  <aside class="admin-sidebar" id="adminSidebar" aria-label="Admin navigation">
+    <div class="admin-sidebar-top">
+      <a class="admin-brand admin-brand-light" href="index.html" aria-label="Herbora admin overview">
+        <span class="admin-brand-symbol"><i class="fa-solid fa-leaf" aria-hidden="true"></i></span>
+        <span class="admin-brand-copy"><strong>herbora</strong><small>ADMINISTRATION</small></span>
+      </a>
+      <span class="admin-workspace-tag">STORE WORKSPACE</span>
+    </div>
+    <nav class="admin-nav" aria-label="Main administration">
+      <p class="admin-nav-heading">WORKSPACE</p>
+      <a class="admin-nav-link" href="index.html"><i class="fa-solid fa-chart-pie" aria-hidden="true"></i><span>Overview</span></a>
+      <p class="admin-nav-heading mt-4">STORE MANAGEMENT</p>
+      <a class="admin-nav-link" href="products.html"><i class="fa-solid fa-box-open" aria-hidden="true"></i><span>Products</span></a>
+      <a class="admin-nav-link" href="categories.html"><i class="fa-solid fa-layer-group" aria-hidden="true"></i><span>Categories</span></a>
+      <a class="admin-nav-link" href="orders.html"><i class="fa-solid fa-bag-shopping" aria-hidden="true"></i><span>Orders</span></a>
+      <a class="admin-nav-link" href="customers.html"><i class="fa-solid fa-users" aria-hidden="true"></i><span>Customers</span></a>
+      <p class="admin-nav-heading mt-4">CUSTOMER SERVICES</p>
+      <a class="admin-nav-link" href="consultations.html"><i class="fa-regular fa-calendar-check" aria-hidden="true"></i><span>Consultations</span></a>
+      <a class="admin-nav-link" href="reviews.html"><i class="fa-regular fa-star" aria-hidden="true"></i><span>Reviews</span></a>
+      <p class="admin-nav-heading mt-4">INSIGHTS & CONTROL</p>
+      <a class="admin-nav-link " href="reports.html"><i class="fa-solid fa-chart-column" aria-hidden="true"></i><span>Reports</span></a>
+      <a class="admin-nav-link " href="settings.html"><i class="fa-solid fa-sliders" aria-hidden="true"></i><span>Store settings</span></a>
+      <a class="admin-nav-link is-active" href="access.html" aria-current="page"><i class="fa-solid fa-user-shield" aria-hidden="true"></i><span>Team & permissions</span></a>
+    </nav>
+    <div class="admin-sidebar-bottom">
+      <div class="admin-sidebar-profile"><span class="admin-avatar">SA</span><span class="admin-profile-copy"><strong>Store administrator</strong><small>Preview workspace</small></span></div>
+      <button class="admin-logout-btn" type="button" id="adminLogout"><i class="fa-solid fa-arrow-right-from-bracket" aria-hidden="true"></i><span>Exit preview</span></button>
+    </div>
+  </aside>
+  <div class="admin-main-wrap">
+    <header class="admin-topbar">
+      <div class="admin-topbar-left">
+        <button class="admin-menu-toggle" type="button" data-sidebar-toggle aria-label="Open navigation" aria-controls="adminSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i></button>
+        <div class="admin-breadcrumb"><a href="index.html">Herbora</a><i class="fa-solid fa-chevron-right" aria-hidden="true"></i><strong>Team & permissions</strong></div>
+      </div>
+      <div class="admin-topbar-right">
+        <span class="admin-preview-pill"><span></span> PREVIEW MODE</span>
+        <a class="admin-store-link" href="../index.html" target="_blank" rel="noopener"><i class="fa-solid fa-arrow-up-right-from-square" aria-hidden="true"></i><span>View storefront</span></a>
+        <span class="admin-top-avatar" aria-label="Store administrator">SA</span>
+      </div>
+    </header>
+    <main class="admin-content">
+      <section class="admin-page-heading">
+  <div><p class="admin-eyebrow">PEOPLE AND PROTECTION</p><h1>Team & permissions</h1><p>Review the proposed admin team structure, role permissions and launch requirements.</p></div>
+  <span class="admin-readonly-tag">PHASE 5 · ACCESS MODEL</span>
+</section>
+<section class="admin-preview-banner admin-operations-notice admin-security-notice">
+  <span class="admin-banner-icon"><i class="fa-solid fa-shield-halved" aria-hidden="true"></i></span>
+  <div><strong>This is not an active access-control system</strong><p>Team entries and role assignments are saved in this browser only. They do not create accounts, send invitations, protect pages or change who can access the preview.</p></div>
+</section>
+<section class="admin-catalogue-stats admin-operations-stats" aria-label="Access overview">
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-green"><i class="fa-solid fa-users"></i></span><div><small>Team entries</small><strong id="teamTotal">0</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-blue"><i class="fa-solid fa-user-check"></i></span><div><small>Role assignments</small><strong id="teamActive">0</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-sand"><i class="fa-solid fa-key"></i></span><div><small>Role templates</small><strong>5</strong></div></article>
+  <article class="admin-mini-stat"><span class="admin-mini-stat-icon icon-lilac"><i class="fa-solid fa-clipboard-check"></i></span><div><small>Launch checks</small><strong id="launchProgress">0/10</strong></div></article>
+</section>
+<section class="admin-panel admin-service-panel">
+  <div class="admin-catalogue-toolbar"><div><p class="admin-eyebrow">TEAM REGISTER</p><h2>Planned admin team <span id="teamCount">0 entries</span></h2></div><button class="btn admin-primary-btn" type="button" id="addTeamMember"><i class="fa-solid fa-plus me-2"></i>Add team entry</button></div>
+  <p class="admin-security-inline-note">This local roster is for planning only. No invitation email is sent and no password or login account is created.</p>
+  <div class="admin-table-wrap"><table class="admin-table admin-service-table"><thead><tr><th>Team member</th><th>Email</th><th>Proposed role</th><th>Plan status</th><th class="text-end">Action</th></tr></thead><tbody id="teamTableBody"><tr><td colspan="5" class="admin-empty-cell">No team entries added yet.</td></tr></tbody></table></div>
+</section>
+<section class="admin-panel admin-permission-panel">
+  <div class="admin-panel-heading"><div><p class="admin-eyebrow">ROLE DESIGN</p><h2>Permission matrix</h2><p>Suggested least-privilege access for the production backend.</p></div></div>
+  <div class="admin-table-wrap"><table class="admin-table admin-permission-table"><thead><tr><th>Capability</th><th>Owner</th><th>Administrator</th><th>Store manager</th><th>Fulfilment</th><th>Support</th></tr></thead><tbody id="permissionMatrix"></tbody></table></div>
+  <p class="admin-detail-footnote">The matrix is a documented design reference only. Real enforcement must happen on the server for every route and API action.</p>
+</section>
+<section class="admin-panel admin-launch-panel">
+  <div class="admin-panel-heading"><div><p class="admin-eyebrow">BEFORE ACCEPTING ORDERS</p><h2>Production readiness checklist</h2><p>Tick items only after the business and developer have verified them.</p></div><span class="admin-readonly-tag" id="launchStatus">Not verified</span></div>
+  <div class="admin-launch-checklist" id="launchChecklist"></div>
+  <div class="admin-launch-footer"><span id="launchSummary">No launch checks completed.</span><button class="btn admin-secondary-btn" type="button" id="resetLaunchChecklist">Reset checklist</button></div>
+</section>
+<dialog class="admin-dialog" id="teamDialog" aria-labelledby="teamDialogTitle">
+  <form id="teamForm" class="admin-dialog-form">
+    <div class="admin-dialog-head"><div><p class="admin-eyebrow">TEAM PLANNING</p><h2 id="teamDialogTitle">Add team entry</h2><p>Record a proposed admin role. This does not create an account.</p></div><button class="admin-dialog-close" type="button" data-close-dialog="teamDialog" aria-label="Close"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="admin-form-grid">
+      <div class="admin-form-field admin-form-wide"><label for="teamName">Full name <span>*</span></label><input class="form-control" id="teamName" maxlength="80" required></div>
+      <div class="admin-form-field admin-form-wide"><label for="teamEmail">Email address <span>*</span></label><input class="form-control" id="teamEmail" type="email" maxlength="120" required></div>
+      <div class="admin-form-field admin-form-wide"><label for="teamRole">Proposed role</label><select class="form-select" id="teamRole"><option value="Administrator">Administrator</option><option value="Store manager">Store manager</option><option value="Fulfilment">Fulfilment</option><option value="Support">Support</option></select></div>
+    </div>
+    <div class="admin-dialog-actions"><button class="btn admin-secondary-btn" type="button" data-close-dialog="teamDialog">Cancel</button><button class="btn admin-primary-btn" type="submit">Save team entry</button></div>
+  </form>
+</dialog>
+      <footer class="admin-page-footer"><span>© <span id="adminYear"></span> Herbora · Store administration</span><span>Phase 5 · Operations and launch readiness</span></footer>
+    </main>
+  </div>
+  <div class="admin-toast" id="adminToast" role="status" aria-live="polite"></div>
+  <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.8.4/dist/js/tabler.min.js"></script>
+  <script src="../assets/js/data.js"></script>
+  <script src="../assets/admin/js/admin.js"></script>
+  <script src="../assets/admin/js/operations.js"></script>
+</body>
+</html>
