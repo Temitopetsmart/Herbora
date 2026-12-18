@@ -15,6 +15,19 @@
       return;
     }
 
+    if (order.status === "Cancelled") {
+      page.innerHTML =
+        '<div class="summary narrow text-center payment-demo-panel">' +
+          '<p class="eyebrow justify-content-center">ORDER UPDATE</p>' +
+          '<h1 class="h3">This order has been cancelled.</h1>' +
+          '<p class="meta">Order number: <strong>' + esc(order.ref) + '</strong></p>' +
+          '<p class="meta">Payment status: ' + esc(order.paymentStatus || "not recorded") + '. No payment action is available for this cancelled order.</p>' +
+          '<a class="btn btn-herb w-100" href="account.html">View my orders</a>' +
+          '<a class="btn btn-link link-herb w-100" href="shop.html">Return to the shop</a>' +
+        '</div>';
+      return;
+    }
+
     if (order.paymentStatus !== "paid") {
       const notes = {
         pending: "Payment pending",
