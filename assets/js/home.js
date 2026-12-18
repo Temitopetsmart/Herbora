@@ -14,8 +14,8 @@
     return (
       '<div class="col-6 col-lg-3">' +
         '<button type="button" class="category-card" data-category="' + category.id + '"' +
-          ' style="--category-image:url(&quot;' + photo + '&quot;)" aria-label="Browse ' + category.name + '">' +
-          '<span class="category-card-name">' + category.name + '</span>' +
+          ' style="--category-image:url(&quot;' + esc(photo) + '&quot;)" aria-label="Browse ' + esc(category.name) + '">' +
+          '<span class="category-card-name">' + esc(category.name) + '</span>' +
           '<span class="category-card-arrow"><i class="fa-solid fa-arrow-right"></i></span>' +
         '</button>' +
       '</div>'
