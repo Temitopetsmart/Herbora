@@ -73,7 +73,7 @@ const productGallery = (product) => {
     : null;
 
   if (supplied) {
-    return supplied.slice(0, 6).map((entry, index) => {
+    const cleaned = supplied.slice(0, 6).map((entry, index) => {
       const item = typeof entry === "string" ? { src: entry } : entry;
       if (!item || typeof item !== "object") return null;
       return {
@@ -83,6 +83,7 @@ const productGallery = (product) => {
         illustrative: Boolean(item.illustrative),
       };
     }).filter((item) => item && item.src);
+    if (cleaned.length) return cleaned;
   }
 
   const primary = safeImageSource(product.image) || productPhotos[product.id] || categoryPhotos[product.category] || categoryPhotos.blends;
