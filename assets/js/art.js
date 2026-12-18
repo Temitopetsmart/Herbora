@@ -74,7 +74,7 @@ const productGallery = (product) => {
     }).filter((item) => typeof item.src === "string" && item.src.length);
   }
 
-  const primary = product.image || productPhotos[product.id] || categoryPhotos[product.category];
+  const primary = product.image || productPhotos[product.id] || categoryPhotos[product.category] || categoryPhotos.blends;
   const alternatives = (galleryPhotos[product.category] || []).filter((src) => src !== primary);
   return [primary, ...alternatives].slice(0, 3).map((src, index) => ({
     src,
@@ -87,7 +87,10 @@ const productGallery = (product) => {
 
 const productArt = (product) => {
   const item = productGallery(product)[0];
-  return '<img class="product-photo" src="' + item.src + '" alt="' + item.alt +
+  const attr = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[char]));
+  return '<img class="product-photo" src="' + attr(item.src) + '" alt="' + attr(item.alt) +
     '" loading="lazy" decoding="async" referrerpolicy="no-referrer">' +
     (item.illustrative ? '<span class="image-disclaimer">Illustrative image</span>' : "");
 };
