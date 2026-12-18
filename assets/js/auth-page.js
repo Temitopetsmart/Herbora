@@ -7,19 +7,19 @@
   const next = Auth.safeNext(params.get("next"));
   const requestedMode = params.get("mode");
   const mode = ["register", "forgot"].includes(requestedMode) ? requestedMode : "login";
-  const link = (value) => \`auth.html?mode=\${value}&next=\${encodeURIComponent(next)}\`;
+  const link = (value) => "auth.html?mode=" + value + "&next=" + encodeURIComponent(next);
 
   if (Auth.user()) {
     location.replace(next);
     return;
   }
 
-  const field = (id, label, type, extra = "") => {
-    const control = \`<input class="form-control" type="\${type}" id="\${id}" name="\${id}" required \${extra}>\`;
+  const field = (id, label, type, extra) => {
+    const control = '<input class="form-control" type="' + type + '" id="' + id + '" name="' + id + '" required ' + (extra || "") + '>';
     const input = type === "password"
-      ? \`<div class="input-group">\${control}<button class="btn btn-outline-secondary" type="button" data-toggle-password="\${id}" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></div>\`
+      ? '<div class="input-group">' + control + '<button class="btn btn-outline-secondary" type="button" data-toggle-password="' + id + '" aria-label="Show password" aria-pressed="false"><i class="fa-regular fa-eye" aria-hidden="true"></i></button></div>'
       : control;
-    return \`<div class="mb-3"><label class="form-label" for="\${id}">\${label}</label>\${input}<div class="invalid-feedback">Please enter a valid \${label.toLowerCase()}.</div></div>\`;
+    return '<div class="mb-3"><label class="form-label" for="' + id + '">' + label + '</label>' + input + '<div class="invalid-feedback">Please enter a valid ' + label.toLowerCase() + '.</div></div>';
   };
 
   const views = {
@@ -28,39 +28,37 @@
       "Log in",
       field("email", "Email address", "email", 'autocomplete="email" maxlength="120"') +
         field("password", "Password", "password", 'autocomplete="current-password" maxlength="128"'),
-      \`<a class="link-herb" href="\${link("forgot")}">Forgot password?</a><br>New here? <a class="link-herb" href="\${link("register")}">Create an account</a>\`,
+      '<a class="link-herb" href="' + link("forgot") + '">Forgot password?</a><br>New here? <a class="link-herb" href="' + link("register") + '">Create an account</a>',
     ],
     register: [
       "Create your account",
       "Register",
       field("name", "Full name", "text", 'autocomplete="name" minlength="2" maxlength="60"') +
         field("email", "Email address", "email", 'autocomplete="email" maxlength="120"') +
-        field("phone", "Phone number", "tel", String.raw\`autocomplete="tel" pattern="\+?[0-9 \-]{7,16}" maxlength="16"\`) +
+        field("phone", "Phone number", "tel", 'autocomplete="tel" pattern="[+]?[0-9 -]{7,16}" maxlength="16"') +
         field("password", "Password (8 characters or more)", "password", 'autocomplete="new-password" minlength="8" maxlength="128"') +
         field("confirm", "Confirm password", "password", 'autocomplete="new-password" minlength="8" maxlength="128"'),
-      \`Have an account? <a class="link-herb" href="\${link("login")}">Log in</a>\`,
+      'Have an account? <a class="link-herb" href="' + link("login") + '">Log in</a>',
     ],
     forgot: [
       "Reset your password",
       "Send reset link",
       field("email", "Email address", "email", 'autocomplete="email" maxlength="120"'),
-      \`<a class="link-herb" href="\${link("login")}">Back to login</a>\`,
+      '<a class="link-herb" href="' + link("login") + '">Back to login</a>',
     ],
   };
 
   const [title, button, fields, foot] = views[mode];
-  box.innerHTML = \`
-    <h1 class="h2 text-center">\${title}</h1>
-    <p class="meta text-center">This is a browser-based preview. Do not use a real password or personal account.</p>
-    <form id="authForm" novalidate>
-      \${fields}
-      <button class="btn btn-herb w-100" type="submit">\${button}</button>
-    </form>
-    <p class="text-center mt-3 mb-0">\${foot}</p>\`;
+  box.innerHTML =
+    '<h1 class="h2 text-center">' + title + '</h1>' +
+    '<p class="meta text-center">This is a browser-based preview. Do not use a real password or personal account.</p>' +
+    '<form id="authForm" novalidate>' + fields +
+    '<button class="btn btn-herb w-100" type="submit">' + button + '</button></form>' +
+    '<p class="text-center mt-3 mb-0">' + foot + '</p>';
 
   const value = (id) => document.getElementById(id)?.value ?? "";
-  const alertBox = (icon, heading, text) =>
-    Swal.fire({ icon, title: heading, text, confirmButtonColor: "#153D2C" });
+  const alertBox = (icon, heading, message) =>
+    Swal.fire({ icon, title: heading, text: message, confirmButtonColor: "#153D2C" });
 
   box.addEventListener("click", (event) => {
     const toggle = event.target.closest("[data-toggle-password]");
@@ -93,6 +91,7 @@
       document.getElementById("confirm").focus();
       return;
     }
+
     const submit = form.querySelector('button[type="submit"]');
     const originalText = submit.textContent;
     submit.disabled = true;
