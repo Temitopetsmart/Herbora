@@ -39,7 +39,10 @@ const Consult = {
 
 const Bookings = (() => {
   const KEY = "herbora_bookings";
-  const all = () => Store.read(KEY, []);
+  const all = () => {
+    const records = Store.read(KEY, []);
+    return Array.isArray(records) ? records.filter((booking) => booking && typeof booking === "object") : [];
+  };
   const saveOne = (b) =>
     Store.write(KEY, [...all().filter((x) => x.ref !== b.ref), b]);
   const today = () =>
