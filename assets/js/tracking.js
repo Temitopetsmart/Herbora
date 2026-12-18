@@ -79,11 +79,19 @@ const tracking = (order, options = {}) => {
   const destination = order.method === "delivery" && order.address
     ? [order.address.area, order.address.state].filter(Boolean).map(esc).join(", ")
     : "Store pickup";
-  const locationMessage = latest?.location
-    ? esc(latest.location)
+  const currentLocation = latest?.location || order.tracking?.currentLocation;
+  const locationMessage = currentLocation
+    ? esc(currentLocation)
     : order.status === "Shipped" || order.status === "Dispatched" || order.status === "Out for delivery"
       ? "Courier scan location has not been supplied."
       : "A precise courier location is not available yet.";
+  const destinationAddress = order.address
+    ? [order.address.street, order.address.area, order.address.state, "Nigeria"].filter(Boolean).join(", ")
+    : "";
+  const destinationMapLink = order.method === "delivery" && destinationAddress
+    ? '<a class="tracking-map-link" href="https://www.google.com/maps/search/?api=1&query=' +
+      encodeURIComponent(destinationAddress) + '" target="_blank" rel="noopener noreferrer">View delivery destination on map</a>'
+    : "";
 
   const history = events.length
     ? '<div class="tracking-history"><h3>Order updates</h3>' +
@@ -112,7 +120,7 @@ const tracking = (order, options = {}) => {
       '<div class="tracking-location-card"><span><i class="fa-solid fa-location-dot"></i> DELIVERY DESTINATION</span><strong>' +
         destination + '</strong><small>' +
         (order.method === "pickup" ? "Collect your order at the store." : "Your selected delivery area.") +
-      '</small></div>' +
+      '</small>' + destinationMapLink + '</div>' +
       '<div class="tracking-location-card"><span><i class="fa-solid fa-truck"></i> COURIER LOCATION</span><strong>' +
         locationMessage + '</strong><small>Live GPS tracking is not connected in this preview.</small></div>' +
     '</div>' +
