@@ -42,7 +42,10 @@ const Auth = (() => {
     try { return sessionStorage.getItem(SESSION); }
     catch { return null; }
   };
-  const user = () => users().find((u) => u.id === sessionId()) || null;
+  const user = () => {
+    const found = users().find((u) => u.id === sessionId());
+    return found ? { ...found, addresses: Array.isArray(found.addresses) ? found.addresses : [] } : null;
+  };
 
   const hash = async (password, salt, iterations = PBKDF2_ITERATIONS) => {
     if (!globalThis.crypto?.subtle || !globalThis.TextEncoder) {
@@ -153,8 +156,13 @@ const Auth = (() => {
       allowed.phone = phone;
     }
     if (Object.hasOwn(changes || {}, "addresses")) {
-      if (!Array.isArray(changes.addresses) || changes.addresses.length > 20) {
-        throw new Error("The saved address list is invalid.");
+      if (!Array.isArray(changes.addresses) || changes.addresses.length > 20 || changes.addresses.some((address) =>
+        !address || typeof address !== "object" ||
+        typeof address.state !== "string" || !address.state.trim() || address.state.length > 40 ||
+        typeof address.area !== "string" || !address.area.trim() || address.area.length > 60 ||
+        typeof address.street !== "string" || !address.street.trim() || address.street.length > 200
+      )) {
+        throw new Error("The saved address list is invalid. Check the address details and try again.");
       }
       allowed.addresses = changes.addresses;
     }
