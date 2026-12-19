@@ -103,6 +103,7 @@
       confirmButtonColor: "#203b2d",
     });
     if (!answer.isConfirmed) return;
+    Auth.logout();
     Object.keys(localStorage)
       .filter((key) => key.startsWith("herbora_"))
       .forEach((key) => localStorage.removeItem(key));

@@ -1,0 +1,13 @@
+{
+  "name": "herbora-frontend",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Herbora storefront and administration frontend preview",
+  "scripts": {
+    "check": "node scripts/check-frontend.mjs",
+    "test": "npm run check"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

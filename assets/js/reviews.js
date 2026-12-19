@@ -9,8 +9,11 @@
   let selectedRating = 0;
   const ratingLabels = {1:"Poor",2:"Fair",3:"Good",4:"Very good",5:"Excellent"};
   const samples = (HERBORA.productReviews[product.id] || []).map((r,i)=>({...r,id:"sample-"+product.id+"-"+i,sample:true,status:"published"}));
-  const saved = () => Store.read(KEY,[]);
-  const delivered = () => user && Orders.forUser(user.id).some(o=>o.status==="Delivered" && o.items.some(i=>i.id===product.id));
+  const saved = () => {
+    const records = Store.read(KEY, []);
+    return Array.isArray(records) ? records.filter((review) => review && typeof review === "object") : [];
+  };
+  const delivered = () => user && Orders.forUser(user.id).some(o=>["Delivered","Collected"].includes(o.status) && Array.isArray(o.items) && o.items.some(i=>Number(i.id)===Number(product.id)));
 
   const card = (review) => `
     <div class="col-md-6">

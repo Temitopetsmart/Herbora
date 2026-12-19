@@ -143,11 +143,11 @@
         <form class="consult-form-card" id="bookingForm" novalidate>
           <div class="consult-form-heading"><span>04</span><div><h2>Your details</h2><p>Tell us how to reach you.</p></div></div>
           <label class="form-label" for="name">Full name</label>
-          <input class="form-control" id="name" required maxlength="60" autocomplete="name" value="${esc(user?.name||"")}">
+          <input class="form-control" id="name" required minlength="2" maxlength="60" autocomplete="name" value="${esc(user?.name||"")}">
           <label class="form-label mt-3" for="phone">WhatsApp phone number</label>
           <input class="form-control" id="phone" type="tel" required pattern="\\\\+?[0-9 \\\\-]{7,16}" autocomplete="tel" placeholder="e.g. 08012345678" value="${esc(user?.phone||"")}">
           <label class="form-label mt-3" for="reason">What would you like help with?</label>
-          <textarea class="form-control" id="reason" rows="4" required maxlength="300" placeholder="Tell us briefly what you would like to discuss."></textarea>
+          <textarea class="form-control" id="reason" rows="4" required minlength="5" maxlength="300" placeholder="Tell us briefly what you would like to discuss."></textarea>
           <div class="consult-selection-summary" id="chosen" aria-live="polite"><i class="fa-regular fa-calendar"></i><span>Select a date and time to continue.</span></div>
           <button class="btn btn-herb w-100 consult-submit" type="submit">${user?"Confirm my booking":"Log in to continue"} <i class="fa-solid fa-arrow-right ms-2"></i></button>
           <p class="consult-form-footnote">Your details are used for this booking in the demo only.</p>
@@ -231,7 +231,7 @@
       type:state.type,date:state.date,time:state.time,
       name:$("name").value.trim(),phone:$("phone").value.trim(),reason:$("reason").value.trim()
     });
-    if(!booking){state.time="";draw();return warn("That time was just taken. Please choose another slot.");}
+    if(!booking){state.time="";draw();return warn("Your details or selected time are no longer valid. Please review them and choose an available slot.");}
     location.href="consultation.html?ref="+encodeURIComponent(booking.ref);
   });
 

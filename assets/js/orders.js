@@ -1,7 +1,10 @@
 /* Browser-only order model for the Herbora preview. Replace with a server API before launch. */
 const Orders = (() => {
   const KEY = "herbora_orders";
-  const all = () => Store.read(KEY, []);
+  const all = () => {
+    const records = Store.read(KEY, []);
+    return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
+  };
   const code = (prefix) => {
     const random = crypto.randomUUID ? crypto.randomUUID().slice(0, 4) : Math.random().toString(36).slice(2, 6);
     return (prefix + "-" + Date.now().toString(36) + "-" + random).toUpperCase();
@@ -20,9 +23,23 @@ const Orders = (() => {
   };
 
   const place = (userId, { lines, method, address, contact, payWith }) => {
+    if (!userId) throw new Error("Please log in before placing an order.");
+    if (!Array.isArray(lines) || !lines.length) throw new Error("Your basket is empty.");
+    if (!["delivery", "pickup"].includes(method)) throw new Error("Choose a valid fulfilment method.");
+    if (!contact || String(contact.name || "").trim().length < 2 || !/^\+?[0-9\s-]{7,16}$/.test(String(contact.phone || "").trim())) {
+      throw new Error("Enter a valid customer name and phone number.");
+    }
+    if (method === "delivery" && (!address || !Delivery.states.includes(address.state) || !String(address.area || "").trim() || !String(address.street || "").trim())) {
+      throw new Error("Enter a complete delivery address.");
+    }
+    if (!["Card", "Bank transfer"].includes(payWith)) throw new Error("Choose a valid payment method.");
     const orders = all();
     const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid" && order.status !== "Cancelled");
     const created = new Date().toISOString();
+    const quoteData = quote(lines, method, address?.state);
+    if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
+      throw new Error("Your basket or delivery details are no longer valid. Review your order and try again.");
+    }
     const order = {
       ref: unpaid?.ref || code("HB"),
       userId,
@@ -32,7 +49,7 @@ const Orders = (() => {
       address: method === "delivery" ? address : null,
       contact,
       payWith,
-      ...quote(lines, method, address?.state),
+      ...quoteData,
       status: "Awaiting payment",
       paymentStatus: "pending",
       txRef: null,
@@ -76,8 +93,7 @@ const Orders = (() => {
     if (!order || order.paymentStatus === "paid" || order.status === "Cancelled") return order;
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
-    const check = quote(order.items, order.method, order.address?.state);
-    order.paymentStatus = outcome === "paid" && check.total !== order.total ? "failed" : outcome;
+    order.paymentStatus = outcome;
     order.txRef = code("TX");
     order.updated = new Date().toISOString();
 

@@ -1,135 +1,185 @@
-/* DEMO accounts kept in this browser. PHP sessions and password_hash() replace this later. */
+/* Browser-only demo accounts. Never use this client-side flow for real customer accounts.
+   Production must replace it with PHP password_hash/password_verify and secure server sessions. */
 const Store = {
   read(key, fallback) {
     try {
-      return JSON.parse(localStorage.getItem(key)) ?? fallback;
+      const value = JSON.parse(localStorage.getItem(key));
+      return value == null ? fallback : value;
     } catch {
       return fallback;
     }
   },
   write(key, value) {
-    localStorage.setItem(key, JSON.stringify(value));
+    try {
+      localStorage.setItem(key, JSON.stringify(value));
+      return true;
+    } catch (error) {
+      console.error("Herbora demo storage write failed.", error);
+      throw new Error("Your browser could not save this change. Check available storage and try again.");
+    }
   },
 };
 
-// Always escape anything a customer typed before putting it into HTML
+// Escape untrusted customer text before inserting it into HTML templates.
 const esc = (text) =>
-  String(text ?? "").replace(
-    /[&<>"']/g,
-    (c) =>
-      ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[
-        c
-      ],
+  String(text ?? "").replace(/[&<>"']/g, (c) =>
+    ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]
   );
 
 const Auth = (() => {
   const USERS = "herbora_users";
   const SESSION = "herbora_session";
-  const users = () => Store.read(USERS, []);
-  const user = () =>
-    users().find((u) => u.id === Store.read(SESSION, null)) || null;
-
-  const hash = async (password, salt) => {
-    const encode = (s) => new TextEncoder().encode(s);
-    const key = await crypto.subtle.importKey(
-      "raw",
-      encode(password),
-      "PBKDF2",
-      false,
-      ["deriveBits"],
-    );
-    const bits = await crypto.subtle.deriveBits(
-      {
-        name: "PBKDF2",
-        hash: "SHA-256",
-        salt: encode(salt),
-        iterations: 150000,
-      },
-      key,
-      256,
-    );
-    return [...new Uint8Array(bits)]
-      .map((b) => b.toString(16).padStart(2, "0"))
-      .join("");
+  const PBKDF2_ITERATIONS = 150000;
+  const MAX_PASSWORD_LENGTH = 128;
+  const normaliseEmail = (email) => String(email || "").trim().toLowerCase();
+  const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const validPhone = (phone) => /^\+?[0-9\s-]{7,16}$/.test(String(phone || "").trim());
+  const users = () => {
+    const records = Store.read(USERS, []);
+    return Array.isArray(records) ? records.filter((item) => item && typeof item === "object") : [];
+  };
+  const sessionId = () => {
+    try { return sessionStorage.getItem(SESSION); }
+    catch { return null; }
+  };
+  const user = () => {
+    const found = users().find((u) => u.id === sessionId());
+    return found ? { ...found, addresses: Array.isArray(found.addresses) ? found.addresses : [] } : null;
   };
 
-  // Guest basket joins the account basket. Same product keeps the larger quantity.
+  const hash = async (password, salt, iterations = PBKDF2_ITERATIONS) => {
+    if (!globalThis.crypto?.subtle || !globalThis.TextEncoder) {
+      throw new Error("Secure browser cryptography is unavailable. Open this preview over HTTPS or localhost.");
+    }
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveBits"]
+    );
+    const bits = await crypto.subtle.deriveBits({
+      name: "PBKDF2",
+      hash: "SHA-256",
+      salt: new TextEncoder().encode(salt),
+      iterations,
+    }, key, 256);
+    return [...new Uint8Array(bits)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+  };
+
   const mergeCart = (id) => {
     const guest = Store.read("herbora_cart", []);
     const own = Store.read(`herbora_cart_${id}`, []);
-    guest.forEach((g) => {
-      const line = own.find((i) => i.id === g.id);
-      if (line) line.qty = Math.max(line.qty, g.qty);
-      else own.push(g);
+    const guestLines = Array.isArray(guest) ? guest : [];
+    const ownLines = Array.isArray(own) ? own : [];
+    guestLines.forEach((line) => {
+      if (!line || !Number.isInteger(line.qty) || line.qty < 1) return;
+      const existing = ownLines.find((item) => item && String(item.id) === String(line.id));
+      if (existing) existing.qty = Math.max(Number(existing.qty) || 1, line.qty);
+      else ownLines.push({ id: line.id, qty: Math.min(line.qty, 20) });
     });
-    Store.write(`herbora_cart_${id}`, own);
+    Store.write(`herbora_cart_${id}`, ownLines);
     localStorage.removeItem("herbora_cart");
 
-    const wishes = [
-      ...Store.read(`herbora_wishlist_${id}`, []),
-      ...Store.read("herbora_wishlist", []),
-    ];
-    Store.write(`herbora_wishlist_${id}`, [...new Set(wishes)]);
+    const saved = Store.read(`herbora_wishlist_${id}`, []);
+    const guestWishes = Store.read("herbora_wishlist", []);
+    const wishes = [...new Set([
+      ...(Array.isArray(saved) ? saved : []),
+      ...(Array.isArray(guestWishes) ? guestWishes : []),
+    ])];
+    Store.write(`herbora_wishlist_${id}`, wishes);
     localStorage.removeItem("herbora_wishlist");
   };
 
   const start = (id) => {
     mergeCart(id);
-    Store.write(SESSION, id);
+    try { sessionStorage.setItem(SESSION, id); }
+    catch { throw new Error("Your browser could not start a demo session. Please enable session storage."); }
   };
 
   const register = async ({ name, email, phone, password }) => {
-    email = email.trim().toLowerCase();
-    if (users().some((u) => u.email === email))
+    name = String(name || "").trim().replace(/\s+/g, " ");
+    email = normaliseEmail(email);
+    phone = String(phone || "").trim();
+    if (name.length < 2 || name.length > 60) throw new Error("Enter a name between 2 and 60 characters.");
+    if (!validEmail(email) || email.length > 120) throw new Error("Enter a valid email address.");
+    if (!validPhone(phone)) throw new Error("Enter a valid phone number.");
+    if (typeof password !== "string" || password.length < 8 || password.length > MAX_PASSWORD_LENGTH) {
+      throw new Error("Your password must contain 8 to 128 characters.");
+    }
+    const currentUsers = users();
+    if (currentUsers.some((u) => normaliseEmail(u.email) === email)) {
       throw new Error("An account with this email already exists.");
+    }
     const id = crypto.randomUUID();
     const salt = crypto.randomUUID();
     const record = {
-      id,
-      name: name.trim(),
-      email,
-      phone: phone.trim(),
-      salt,
+      id, name, email, phone, salt,
       hash: await hash(password, salt),
+      hashIterations: PBKDF2_ITERATIONS,
       addresses: [],
+      createdAt: new Date().toISOString(),
     };
-    Store.write(USERS, [...users(), record]);
+    Store.write(USERS, [...currentUsers, record]);
     start(id);
+    return { id, name, email, phone, addresses: [] };
   };
 
   const login = async (email, password) => {
-    const found = users().find((u) => u.email === email.trim().toLowerCase());
-    if (!found || found.hash !== (await hash(password, found.salt)))
+    email = normaliseEmail(email);
+    if (!validEmail(email) || typeof password !== "string" || !password || password.length > MAX_PASSWORD_LENGTH) {
       throw new Error("Email or password is incorrect.");
+    }
+    const found = users().find((u) => normaliseEmail(u.email) === email);
+    if (!found || !found.salt || !found.hash) throw new Error("Email or password is incorrect.");
+    const iterations = Number(found.hashIterations) || PBKDF2_ITERATIONS;
+    const candidate = await hash(password, found.salt, iterations);
+    if (candidate !== found.hash) throw new Error("Email or password is incorrect.");
     start(found.id);
+    return user();
   };
 
-  const logout = () => localStorage.removeItem(SESSION);
+  const logout = () => {
+    try { sessionStorage.removeItem(SESSION); } catch (error) {
+      console.warn("Could not clear the demo session.", error);
+    }
+  };
 
   const update = (changes) => {
     const current = user();
-    if (current)
-      Store.write(
-        USERS,
-        users().map((u) => (u.id === current.id ? { ...u, ...changes } : u)),
-      );
+    if (!current) throw new Error("Please log in again to update your account.");
+    const allowed = {};
+    if (Object.hasOwn(changes || {}, "name")) {
+      const name = String(changes.name || "").trim().replace(/\s+/g, " ");
+      if (name.length < 2 || name.length > 60) throw new Error("Enter a name between 2 and 60 characters.");
+      allowed.name = name;
+    }
+    if (Object.hasOwn(changes || {}, "phone")) {
+      const phone = String(changes.phone || "").trim();
+      if (!validPhone(phone)) throw new Error("Enter a valid phone number.");
+      allowed.phone = phone;
+    }
+    if (Object.hasOwn(changes || {}, "addresses")) {
+      if (!Array.isArray(changes.addresses) || changes.addresses.length > 20 || changes.addresses.some((address) =>
+        !address || typeof address !== "object" ||
+        typeof address.state !== "string" || !address.state.trim() || address.state.length > 40 ||
+        typeof address.area !== "string" || !address.area.trim() || address.area.length > 60 ||
+        typeof address.street !== "string" || !address.street.trim() || address.street.length > 200
+      )) {
+        throw new Error("The saved address list is invalid. Check the address details and try again.");
+      }
+      allowed.addresses = changes.addresses;
+    }
+    Store.write(USERS, users().map((record) => record.id === current.id ? { ...record, ...allowed } : record));
+    return user();
   };
 
-  // Only our own pages are allowed as a return address
   const safeNext = (next) =>
-    /^(index|shop|product|cart|checkout|account|order|consultation|wishlist)\.html(\?[\w=&-]*)?$/.test(
-      next || "",
-    )
+    /^(index|shop|product|cart|checkout|account|order|consultation|wishlist|track)\.html(\?[\w=&%-]*)?$/.test(String(next || ""))
       ? next
       : "account.html";
 
-  // Sends guests to login, then brings them back to the same page
   const requireLogin = () => {
     const current = user();
     if (!current) {
-      const here =
-        (location.pathname.split("/").pop() || "index.html") + location.search;
-      location.replace(`auth.html?next=${encodeURIComponent(here)}`);
+      const here = (location.pathname.split("/").pop() || "index.html") + location.search;
+      location.replace(`auth.html?next=${encodeURIComponent(safeNext(here))}`);
     }
     return current;
   };

@@ -49,19 +49,34 @@ const Cart = (() => {
   const save = () => {
     try {
       localStorage.setItem(KEY, JSON.stringify(items));
-    } catch {
-      /* storage unavailable */
+      render();
+      return true;
+    } catch (error) {
+      console.error("Herbora basket could not be saved.", error);
+      Swal.fire({
+        icon: "error",
+        title: "Basket not saved",
+        text: "Your browser could not save this change. Check available storage and try again.",
+        confirmButtonColor: "#153D2C",
+      });
+      return false;
     }
-    render();
   };
 
   const add = (id, qty = 1) => {
     const product = findProduct(id);
-    if (!product || !product.inStock) return;
+    const amount = Number(qty);
+    if (!product || !product.inStock) return false;
+    if (!Number.isInteger(amount) || amount < 1) return false;
     const line = items.find((i) => i.id === product.id);
-    if (line) line.qty = Math.min(line.qty + qty, MAX);
-    else items.push({ id: product.id, qty: Math.min(qty, MAX) });
-    save();
+    const current = line ? line.qty : 0;
+    if (current >= MAX) {
+      Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: `Maximum ${MAX} per product`, showConfirmButton: false, timer: 1800 });
+      return false;
+    }
+    if (line) line.qty = Math.min(current + amount, MAX);
+    else items.push({ id: product.id, qty: Math.min(amount, MAX) });
+    if (!save()) return false;
     Swal.fire({
       toast: true,
       position: "bottom-end",
@@ -70,12 +85,13 @@ const Cart = (() => {
       showConfirmButton: false,
       timer: 1800,
     });
+    return true;
   };
 
   const change = (id, step) => {
     const line = items.find((i) => i.id === id);
-    if (!line) return;
-    line.qty = Math.min(line.qty + step, MAX);
+    if (!line || ![-1, 1].includes(Number(step))) return;
+    line.qty = Math.min(line.qty + Number(step), MAX);
     if (line.qty < 1) items = items.filter((i) => i !== line);
     save();
   };
@@ -101,7 +117,10 @@ const Cart = (() => {
   };
 
   const subtotal = () =>
-    items.reduce((sum, i) => sum + findProduct(i.id).price * i.qty, 0);
+    items.reduce((sum, i) => {
+      const product = findProduct(i.id);
+      return sum + (product ? product.price * i.qty : 0);
+    }, 0);
 
   const lines = () =>
     items
@@ -188,10 +207,11 @@ const Cart = (() => {
 
   // Used by checkout and payment
   const removeOrdered = (ordered) => {
+    const lines = Array.isArray(ordered) ? ordered : [];
     items = items
       .map((i) => ({
         ...i,
-        qty: i.qty - (ordered.find((o) => o.id === i.id)?.qty || 0),
+        qty: i.qty - (lines.find((o) => Number(o.id) === i.id)?.qty || 0),
       }))
       .filter((i) => i.qty > 0);
     save();

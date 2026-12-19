@@ -18,7 +18,7 @@ const productCard = (product) =>
   '<div class="col-6 col-lg-3">' +
     '<article class="product">' +
       '<div class="product-media">' +
-        '<a class="product-img" href="' + productUrl(product) + '" aria-label="View ' + product.name + '">' +
+        '<a class="product-img" href="' + productUrl(product) + '" aria-label="' + esc("View " + product.name) + '">' +
           productArt(product) +
         '</a>' +
         Wishlist.button(product.id) +
@@ -48,7 +48,10 @@ const productCard = (product) =>
 const Wishlist = (() => {
   const key = () =>
     Auth.user() ? "herbora_wishlist_" + Auth.user().id : "herbora_wishlist";
-  const ids = () => Store.read(key(), []);
+  const ids = () => {
+    const saved = Store.read(key(), []);
+    return Array.isArray(saved) ? [...new Set(saved.map(Number).filter(Number.isSafeInteger))] : [];
+  };
   const has = (id) => ids().includes(id);
 
   const button = (id) =>
@@ -71,7 +74,12 @@ const Wishlist = (() => {
     const heart = event.target.closest("[data-wish]");
     if (!heart) return;
     const id = Number(heart.dataset.wish);
-    Store.write(key(), has(id) ? ids().filter((item) => item !== id) : [...ids(), id]);
+    try {
+      Store.write(key(), has(id) ? ids().filter((item) => item !== id) : [...ids(), id]);
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Wishlist not saved", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+      return;
+    }
     document.querySelectorAll('[data-wish="' + id + '"]').forEach((buttonElement) => {
       buttonElement.outerHTML = button(id);
     });

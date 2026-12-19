@@ -39,7 +39,10 @@ const Consult = {
 
 const Bookings = (() => {
   const KEY = "herbora_bookings";
-  const all = () => Store.read(KEY, []);
+  const all = () => {
+    const records = Store.read(KEY, []);
+    return Array.isArray(records) ? records.filter((booking) => booking && typeof booking === "object") : [];
+  };
   const saveOne = (b) =>
     Store.write(KEY, [...all().filter((x) => x.ref !== b.ref), b]);
   const today = () =>
@@ -48,6 +51,9 @@ const Bookings = (() => {
     );
 
   const openDay = (date) => {
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+    const parsed = new Date(date + "T00:00:00Z");
+    if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return false;
     const ahead = (Date.parse(date) - Date.parse(today())) / 86400000;
     return (
       ahead >= 0 &&
@@ -77,7 +83,11 @@ const Bookings = (() => {
       .reverse();
 
   const create = (userId, { type, date, time, name, phone, reason }) => {
-    if (!Consult.types[type] || !available(date, time)) return null;
+    const cleanName = String(name || "").trim().replace(/\s+/g, " ");
+    const cleanPhone = String(phone || "").trim();
+    const cleanReason = String(reason || "").trim();
+    if (!userId || !Consult.types[type] || !available(date, time)) return null;
+    if (cleanName.length < 2 || cleanName.length > 60 || !/^\+?[0-9\s-]{7,16}$/.test(cleanPhone) || cleanReason.length < 5 || cleanReason.length > 300) return null;
     // Starting a new booking releases this customer's unpaid one
     forUser(userId)
       .filter((b) => b.status === "Awaiting payment")
@@ -93,9 +103,9 @@ const Bookings = (() => {
       time,
       minutes,
       fee,
-      name,
-      phone,
-      reason,
+      name: cleanName,
+      phone: cleanPhone,
+      reason: cleanReason,
       status: fee ? "Awaiting payment" : "Confirmed",
       paymentStatus: fee ? "pending" : "not required",
       holdUntil: Date.now() + Consult.holdMinutes * 60000,
@@ -106,7 +116,7 @@ const Bookings = (() => {
 
   const pay = (ref, userId, outcome) => {
     const b = find(ref, userId);
-    if (!b || b.status !== "Awaiting payment") return b;
+    if (!b || b.status !== "Awaiting payment" || !["paid", "failed", "cancelled"].includes(outcome)) return b;
     if (outcome === "paid") {
       const free = available(b.date, b.time, b.ref);
       Object.assign(

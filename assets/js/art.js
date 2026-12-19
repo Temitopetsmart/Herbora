@@ -57,24 +57,36 @@ const categoryNameForArt = (category) => ({
   care: "body care",
 }[category] || "herbal product");
 
+const safeImageSource = (value) => {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const parsed = new URL(value.trim(), location.href);
+    return ["https:", "http:"].includes(parsed.protocol) ? parsed.href : "";
+  } catch {
+    return "";
+  }
+};
+
 const productGallery = (product) => {
   const supplied = Array.isArray(product.gallery) && product.gallery.length
     ? product.gallery
     : null;
 
   if (supplied) {
-    return supplied.slice(0, 6).map((entry, index) => {
+    const cleaned = supplied.slice(0, 6).map((entry, index) => {
       const item = typeof entry === "string" ? { src: entry } : entry;
+      if (!item || typeof item !== "object") return null;
       return {
-        src: item.src,
-        alt: item.alt || product.name + " product photograph, view " + (index + 1),
-        label: item.label || "View " + (index + 1),
+        src: safeImageSource(item.src),
+        alt: typeof item.alt === "string" ? item.alt.slice(0, 180) : product.name + " product photograph, view " + (index + 1),
+        label: typeof item.label === "string" ? item.label.slice(0, 60) : "View " + (index + 1),
         illustrative: Boolean(item.illustrative),
       };
-    }).filter((item) => typeof item.src === "string" && item.src.length);
+    }).filter((item) => item && item.src);
+    if (cleaned.length) return cleaned;
   }
 
-  const primary = product.image || productPhotos[product.id] || categoryPhotos[product.category] || categoryPhotos.blends;
+  const primary = safeImageSource(product.image) || productPhotos[product.id] || categoryPhotos[product.category] || categoryPhotos.blends;
   const alternatives = (galleryPhotos[product.category] || []).filter((src) => src !== primary);
   return [primary, ...alternatives].slice(0, 3).map((src, index) => ({
     src,
