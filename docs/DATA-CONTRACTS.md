@@ -347,7 +347,7 @@ Reports are separate records, not an array of bare review IDs:
 {
   "id": "rpt_opaque_id",
   "reviewId": "rev_opaque_id",
-  "reporterUserId": "usr_opaque_id",
+  "reporterUserId": null,
   "reason": "inappropriate_content",
   "status": "open",
   "createdAt": "2026-12-20T12:00:00.000Z",

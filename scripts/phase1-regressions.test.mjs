@@ -9,14 +9,17 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("review eligibility requires a paid delivered or collected order containing the product", () => {
   const source = read("assets/js/reviews.js");
-  const expression = source.match(/const delivered = \(\) => (.*);/)?.[1];
-  assert.ok(expression, "review eligibility function should exist");
+  const declaration = source.match(/const eligibleOrder = \(\) => \{[\s\S]*?\n  \};/)?.[0];
+  assert.ok(declaration, "review eligibility function should exist");
 
-  const eligible = (order) => vm.runInNewContext("(() => " + expression + ")()", {
-    user: { id: "customer-1" },
-    Orders: { forUser: () => order ? [order] : [] },
-    product: { id: 7 },
-  });
+  const eligible = (order) => {
+    const fn = vm.runInNewContext("(" + declaration + ")", {
+      user: { id: "customer-1" },
+      Orders: { forUser: () => order ? [order] : [] },
+      product: { id: 7 },
+    });
+    return fn();
+  };
 
   const base = { paymentStatus: "paid", items: [{ id: 7, qty: 1 }] };
   assert.equal(Boolean(eligible({ ...base, status: "Delivered" })), true);
