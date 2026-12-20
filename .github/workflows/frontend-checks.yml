@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/frontend-backend-readiness
+      - feature/audit-phase-1-fixes
   pull_request:
     branches:
       - main
