@@ -283,9 +283,109 @@
     };
   };
 
+  const normaliseCategoryDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const name=String(record.name??"").trim();
+    const slug=String(record.slug??name.toLowerCase().replace(/[^a-z0-9\s-]/g,"").trim().replace(/\s+/g,"-"));
+    return {
+      id:String(record.id??slug),
+      name,
+      slug,
+      icon:String(record.icon??""),
+      imageUrl:record.imageUrl??record.image??null,
+      sortOrder:Number.isSafeInteger(Number(record.sortOrder))?Number(record.sortOrder):0,
+      status:record.status==="archived"?"archived":"active",
+      createdAt:toIsoUtc(record.createdAt),
+      updatedAt:toIsoUtc(record.updatedAt),
+      createdBy:record.createdBy??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const categoryViewModel = value => {
+    const dto=normaliseCategoryDto(value);
+    return {...dto,image:dto.imageUrl||""};
+  };
+  const normaliseProductDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const id=String(record.id??"");
+    const name=String(record.name??"");
+    const rawVariants=Array.isArray(record.variants)&&record.variants.length?record.variants:[{
+      id:"var_"+id+"_default",name:record.size??"",sizeLabel:record.size??"",
+      priceMinor:toMinorUnits(record.price)??0,stockQty:record.inStock===false?0:null,
+      reservedQty:0,lowStockThreshold:null,isAvailable:record.inStock!==false
+    }];
+    const variants=rawVariants.filter(variant=>variant&&typeof variant==="object").map((variant,index)=>{
+      const stockQty=Number.isSafeInteger(Number(variant.stockQty))&&variant.stockQty!==null?Number(variant.stockQty):null;
+      const reservedQty=Number.isSafeInteger(Number(variant.reservedQty))?Math.max(0,Number(variant.reservedQty)):0;
+      const priceMinor=isMinor(variant.priceMinor)?Number(variant.priceMinor):toMinorUnits(variant.price)??toMinorUnits(record.price)??0;
+      const sizeLabel=String(variant.sizeLabel??variant.name??record.size??"");
+      const isAvailable=stockQty===null?Boolean(variant.isAvailable??record.inStock??true):stockQty-reservedQty>0;
+      return {
+        id:String(variant.id??("var_"+id+"_"+(index+1))),
+        sku:variant.sku==null?null:String(variant.sku),
+        name:String(variant.name??sizeLabel),
+        sizeLabel,
+        priceMinor,
+        stockQty,
+        reservedQty,
+        lowStockThreshold:Number.isSafeInteger(Number(variant.lowStockThreshold))?Number(variant.lowStockThreshold):null,
+        isAvailable
+      };
+    });
+    if(variants.length){
+      const primary=variants[0];
+      if(Object.prototype.hasOwnProperty.call(record,"price"))primary.priceMinor=toMinorUnits(record.price)??primary.priceMinor;
+      if(Object.prototype.hasOwnProperty.call(record,"size")){primary.sizeLabel=String(record.size??"");primary.name=primary.sizeLabel;}
+      if(Object.prototype.hasOwnProperty.call(record,"inStock")){
+        if(record.inStock===false)primary.stockQty=0;
+        else if(record.inStock===true&&primary.stockQty===0)primary.stockQty=null;
+        primary.isAvailable=Boolean(record.inStock);
+      }
+    }
+    const images=Array.isArray(record.images)?record.images.filter(Boolean).map((image,index)=>typeof image==="string"?{
+      url:image,alt:name,sortOrder:index
+    }:{
+      url:String(image.url??""),alt:String(image.alt??name),sortOrder:Number.isSafeInteger(Number(image.sortOrder))?Number(image.sortOrder):index
+    }):record.image?[{url:String(record.image),alt:name,sortOrder:0}]:[];
+    return {
+      id,
+      slug:String(record.slug??""),
+      name,
+      description:String(record.description??""),
+      categoryId:String(record.categoryId??record.category??""),
+      status:record.status==="archived"?"archived":"active",
+      featured:Boolean(record.featured),
+      bestSeller:Boolean(record.bestSeller??record.best),
+      tone:String(record.tone??""),
+      images,
+      variants,
+      seo:record.seo&&typeof record.seo==="object"?record.seo:{title:"",description:""},
+      createdAt:toIsoUtc(record.createdAt),
+      updatedAt:toIsoUtc(record.updatedAt),
+      createdBy:record.createdBy??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const productViewModel = (value,categories=[]) => {
+    const dto=normaliseProductDto(value);
+    const category=categories.find(item=>String(item.id)===dto.categoryId||String(item.slug)===dto.categoryId);
+    const primary=dto.variants[0]||{priceMinor:0,sizeLabel:"",isAvailable:false};
+    return {
+      ...dto,
+      category:dto.categoryId,
+      categoryName:category?.name||String(value?.categoryName??value?.category??""),
+      price:fromMinorUnits(primary.priceMinor)??0,
+      priceMinor:primary.priceMinor,
+      size:primary.sizeLabel,
+      inStock:primary.isAvailable,
+      best:dto.bestSeller,
+      image:dto.images[0]?.url||""
+    };
+  };
+
   window.HerboraContracts=Object.freeze({
     currency:"NGN",timeZone:"Africa/Lagos",ORDER_STATUS_LABELS,PAYMENT_STATUS_LABELS,REVIEW_STATUS_LABELS,
-    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,
+    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,normaliseCategoryDto,categoryViewModel,normaliseProductDto,productViewModel,
     orderStatusLabel,paymentStatusLabel,reviewStatusLabel,
     toMinorUnits,fromMinorUnits,formatMoneyMinor,toIsoUtc,legacyDateToIso,lagosDateTimeToIso
   });
