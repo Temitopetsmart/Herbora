@@ -42,14 +42,14 @@ for (const file of html) {
     const vendorUrl = tag.match(/\b(?:src|href)\s*=\s*["'](https:\/\/(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\/[^"']+)["']/i)?.[1];
     if (!vendorUrl) continue;
     if (!/\bintegrity\s*=\s*["'][^"']+["']/i.test(tag)) {
-      errors.push(\`Missing Subresource Integrity on vendor asset in \${relative(file)}: \${vendorUrl}\`);
+      errors.push("Missing Subresource Integrity on vendor asset in " + relative(file) + ": " + vendorUrl);
     }
     if (!/\bcrossorigin\s*=\s*["']anonymous["']/i.test(tag)) {
-      errors.push(\`Missing crossorigin="anonymous" on vendor asset in \${relative(file)}: \${vendorUrl}\`);
+      errors.push('Missing crossorigin="anonymous" on vendor asset in ' + relative(file) + ": " + vendorUrl);
     }
   }
   if (/sweetalert2@11(?:["'/]|$)/i.test(source)) {
-    errors.push(\`Floating SweetAlert2 major-version CDN reference in \${relative(file)}.\`);
+    errors.push("Floating SweetAlert2 major-version CDN reference in " + relative(file) + ".");
   }
 
   const references = [
