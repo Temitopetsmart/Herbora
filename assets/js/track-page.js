@@ -11,7 +11,11 @@
   const phoneInput = document.getElementById("trackingPhone");
   refInput.value = requestedRef;
 
-  const currentUser = await HerboraApi.auth.current();
+  let currentUser = null;
+  try { currentUser = await HerboraApi.auth.current(); }
+  catch (error) {
+    if (error.status !== 401) { result.innerHTML = '<div class="tracking-lookup-message error">' + esc(error.message || "Order tracking is temporarily unavailable.") + '</div>'; return; }
+  }
   if (requestedRef && currentUser) {
     const ownOrder = await HerboraApi.orders.get(requestedRef);
     if (ownOrder) {

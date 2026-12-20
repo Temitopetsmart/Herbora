@@ -43,6 +43,7 @@ const trackingStatusIndex = (order, steps) => {
 
 const orderStatusLabel = (order) => {
   if (order.status === "Cancelled") return "Order cancelled";
+  if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "Cancellation requested";
   if (order.paymentStatus !== "paid") return "Awaiting payment";
   const labels = {
     Confirmed: "Order confirmed",
@@ -80,6 +81,7 @@ const tracking = (order, options = {}) => {
     ? [order.address.area, order.address.state].filter(Boolean).map(esc).join(", ")
     : "Store pickup";
   const currentLocation = latest?.location || order.tracking?.currentLocation;
+  const isPreview = typeof HerboraApi !== "undefined" && HerboraApi.driver === "local";
   const locationMessage = currentLocation
     ? esc(currentLocation)
     : order.status === "Shipped" || order.status === "Dispatched" || order.status === "Out for delivery"
@@ -122,9 +124,9 @@ const tracking = (order, options = {}) => {
         (order.method === "pickup" ? "Collect your order at the store." : "Your selected delivery area.") +
       '</small>' + destinationMapLink + '</div>' +
       '<div class="tracking-location-card"><span><i class="fa-solid fa-truck"></i> COURIER LOCATION</span><strong>' +
-        locationMessage + '</strong><small>Live GPS tracking is not connected in this preview.</small></div>' +
+        locationMessage + '</strong><small>' + (isPreview ? "Live GPS tracking is not connected in this preview." : "Live courier GPS is not available for this order.") + '</small></div>' +
     '</div>' +
     history +
-    '<p class="tracking-demo-note"><i class="fa-solid fa-circle-info"></i> Tracking is a customer-side preview. Order updates and courier location will become live when the admin system and delivery partner are connected.</p>' +
+    (isPreview ? '<p class="tracking-demo-note"><i class="fa-solid fa-circle-info"></i> Tracking is a customer-side preview. Order updates and courier location will become live when the admin system and delivery partner are connected.</p>' : '<p class="tracking-demo-note"><i class="fa-solid fa-circle-info"></i> Order updates are supplied by the store. Live courier GPS requires a separate delivery-partner integration.</p>') +
   '</section>';
 };

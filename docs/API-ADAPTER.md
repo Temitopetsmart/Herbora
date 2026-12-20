@@ -50,15 +50,31 @@ Requests use same-origin credentials, JSON, and the CSRF token from `<meta name=
 | Basket | GET/PUT `/cart`, POST `/cart/items`, PATCH/DELETE `/cart/items/{productId}/{variantId}`, DELETE `/cart/items`, POST `/cart/checkout/complete` |
 | Order quote / create / detail / tracking | POST `/orders/quote`, POST `/orders`, GET `/orders/{reference}`, POST `/orders/track` |
 | Start order payment | POST `/orders/{reference}/payment` |
+| Verify order payment | POST `/orders/{reference}/payment/verify` |
+| Request order cancellation | POST `/orders/{reference}/cancellation-request` |
 | Consultation slots / create / detail | GET `/consultations/slots?date=...`, POST `/consultations`, GET `/consultations/{reference}` |
 | Consultation payment / cancellation | POST `/consultations/{reference}/payment`, POST `/consultations/{reference}/cancel` |
 | Product reviews / report | GET `/products/{id}/reviews`, POST `/reviews/{id}/reports` |
 | Public settings | GET `/settings/public` |
 | Recently viewed products | GET/PUT `/preferences/recent-products` |
 | Admin collections | GET/PUT `/admin/products`, `/admin/categories`, `/admin/orders`, `/admin/consultations`, `/admin/reviews`, `/admin/review-reports` |
+| Admin order transition | PATCH `/admin/orders/{reference}/status` |
 | Admin customers / settings | GET `/admin/customers`, GET/PUT `/admin/settings` |
+| Admin team / launch checklist | GET/PUT `/admin/team`, GET/PUT `/admin/launch-checklist` |
 
 These paths define the frontend integration contract only. No PHP route or database table is claimed to exist yet. The server must enforce authentication, permissions, validation, pricing, stock, payment and booking rules independently.
+
+### Order and payment contract
+
+- `POST /orders/quote` recalculates line prices, variant availability, delivery fees and totals from server data. Client-supplied totals are never trusted. The response uses canonical integer minor units (`subtotalMinor`, `deliveryFeeMinor`, `totalMinor`, and each item's `unitPriceMinor`); the adapter converts these to display values for checkout.
+- `POST /orders` accepts an opaque `clientRequestId` for idempotency, contact details, fulfilment details and product/variant quantities. The server revalidates the request and creates the order and stock reservations in one database transaction.
+- Unpaid orders expire after 30 minutes. Expiry is server-enforced and releases reserved stock. Repeated create/payment requests must not reserve stock twice.
+- `PATCH /admin/orders/{reference}/status` accepts a canonical next status, optional location and customer-facing note. The server must validate the state transition and reject fulfilment before payment or direct cancellation of paid orders.
+- `POST /orders/{reference}/payment` creates or reuses a hosted payment session and returns a `checkoutUrl` using HTTPS on the exact allowlisted checkout hosts `checkout.paystack.com`, `checkout.flutterwave.com` or `rave.flutterwave.com`. In HTTP mode, the response may include `checkoutUrl`; the frontend only redirects to an HTTPS Paystack or Flutterwave checkout host. It never sends a client-selected `paid` outcome.
+- Configure the provider return URL to `order.html?ref={reference}&payment=return`. The page then calls `POST /orders/{reference}/payment/verify`. The server independently verifies the transaction with the provider and matches the provider reference, order amount and currency. A signed webhook remains the authoritative asynchronous confirmation path; both paths must be idempotent.
+- `POST /orders/{reference}/cancellation-request` records a customer request before fulfilment. It does not cancel the order or issue a refund. The server rejects requests after delivery/collection and while payment verification is in progress; admin approval and provider-verified refund handling remain separate actions.
+- Guest order lookup uses `POST /orders/track` with the unpredictable order reference and checkout phone. The server must rate-limit attempts and apply the agreed verification policy. Do not expose guest order details from a reference-only request.
+- Payment states include `pending`, `processing`, `paid`, `failed` and `expired`. Only a verified server response may transition an HTTP order to `paid`.
 
 ## Async page bootstrap
 

@@ -43,7 +43,22 @@ test("admin write flows await adapter persistence", () => {
   const orders = read("assets/admin/js/orders.js");
   const services = read("assets/admin/js/customer-services.js");
   const operations = read("assets/admin/js/operations.js");
-  assert.match(orders, /await HerboraApi\.admin\.write/);
+  assert.match(orders, /await HerboraApi\.admin\.orders\.updateStatus/);
   assert.match(services, /await HerboraApi\.admin\.write/);
   assert.match(operations, /await HerboraApi\.admin\.write/);
+});
+
+test("admin pages load the order domain service before admin data bootstrap", () => {
+  const pages = [
+    "admin/access.html", "admin/categories.html", "admin/consultations.html",
+    "admin/customers.html", "admin/index.html", "admin/orders.html",
+    "admin/products.html", "admin/reports.html", "admin/reviews.html", "admin/settings.html"
+  ];
+  for (const file of pages) {
+    const source = read(file);
+    const apiIndex = source.indexOf("../assets/js/api.js");
+    const ordersIndex = source.indexOf("../assets/js/orders.js");
+    const adminIndex = source.indexOf("../assets/admin/js/admin.js");
+    assert.ok(apiIndex >= 0 && ordersIndex > apiIndex && adminIndex > ordersIndex, file + " must load API, Orders, then admin bootstrap");
+  }
 });

@@ -22,6 +22,8 @@
     herbora_users: { read: "/admin/customers", write: null },
     herbora_store_settings: { read: "/settings/public", write: "/admin/settings" },
     herbora_recent: { read: "/preferences/recent-products", write: "/preferences/recent-products" },
+    herbora_admin_team: { read: "/admin/team", write: "/admin/team" },
+    herbora_launch_checklist: { read: "/admin/launch-checklist", write: "/admin/launch-checklist" },
   });
 
   class ApiError extends Error {
@@ -124,6 +126,36 @@
   };
   const mapOne = (mapper) => (value) => value ? mapper(value) : null;
   const mapList = (mapper) => (value) => Array.isArray(value) ? value.map(mapper) : [];
+  const quoteViewModel = (value) => {
+    const quote = value && typeof value === "object" ? value : {};
+    const items = Array.isArray(quote.items) ? quote.items.map((item) => {
+      const unitPriceMinor = Number(item.unitPriceMinor ?? item.priceMinor ?? 0);
+      return {
+        id: String(item.productId ?? item.id ?? ""),
+        productId: String(item.productId ?? item.id ?? ""),
+        variantId: item.variantId == null ? null : String(item.variantId),
+        name: String(item.name ?? "Product"),
+        size: String(item.variantLabel ?? item.size ?? ""),
+        variantLabel: String(item.variantLabel ?? item.size ?? ""),
+        qty: Number(item.qty ?? item.quantity ?? 0),
+        unitPriceMinor,
+        price: HerboraContracts.fromMinorUnits(unitPriceMinor) ?? Number(item.price ?? 0),
+      };
+    }) : [];
+    const subtotalMinor = quote.subtotalMinor == null ? HerboraContracts.toMinorUnits(quote.subtotal) : Number(quote.subtotalMinor);
+    const feeMinor = quote.deliveryFeeMinor == null ? HerboraContracts.toMinorUnits(quote.fee) : Number(quote.deliveryFeeMinor);
+    const totalMinor = quote.totalMinor == null ? HerboraContracts.toMinorUnits(quote.total) : Number(quote.totalMinor);
+    return {
+      items,
+      subtotal: HerboraContracts.fromMinorUnits(subtotalMinor) ?? 0,
+      fee: feeMinor == null ? null : HerboraContracts.fromMinorUnits(feeMinor),
+      total: HerboraContracts.fromMinorUnits(totalMinor) ?? 0,
+      subtotalMinor,
+      deliveryFeeMinor: feeMinor,
+      totalMinor,
+      currency: String(quote.currency || "NGN"),
+    };
+  };
   const cartStorageKey = () => {
     const user = Auth.user();
     return user ? "cart_" + String(user.id) : "cart";
@@ -258,7 +290,7 @@
     orders: {
       quote: (lines, method, stateName) => run(
         () => Orders.quote(lines, method, stateName), "POST", "/orders/quote",
-        { items: lines, method, state: stateName }
+        { items: lines, method, state: stateName }, null, quoteViewModel
       ),
       create: (details) => run(() => Orders.place(Auth.user()?.id, details), "POST", "/orders", details, null, mapOne(HerboraContracts.orderViewModel)),
       get: (reference) => run(
@@ -272,10 +304,20 @@
         () => Orders.lookup(reference, phone), "POST", "/orders/track", { reference, phone },
         null, mapOne(HerboraContracts.orderViewModel)
       ),
-      startPayment: (reference, userId, outcome = "paid") => run(
+      startPayment: (reference, userId, outcome = "paid", guestPhone = null) => run(
         () => Orders.pay(reference, userId, outcome),
         "POST", "/orders/" + encodeURIComponent(String(reference)) + "/payment",
-        null, null, mapOne(HerboraContracts.orderViewModel)
+        guestPhone ? { phone: guestPhone } : {}, null, mapOne((value) => value)
+      ),
+      verify: (reference, userId = null, guestPhone = null) => run(
+        () => guestPhone ? Orders.lookup(reference, guestPhone) : Orders.find(reference, userId),
+        "POST", "/orders/" + encodeURIComponent(String(reference)) + "/payment/verify",
+        guestPhone ? { phone: guestPhone } : {}, null, mapOne(HerboraContracts.orderViewModel)
+      ),
+      requestCancellation: (reference, userId = null, reason = "", guestPhone = null) => run(
+        () => Orders.requestCancellation(reference, userId, reason, guestPhone),
+        "POST", "/orders/" + encodeURIComponent(String(reference)) + "/cancellation-request",
+        { reason, ...(guestPhone ? { phone: guestPhone } : {}) }, null, mapOne(HerboraContracts.orderViewModel)
       ),
     },
 
@@ -335,13 +377,42 @@
     },
 
     admin: {
-      read: (key, fallback = []) => key === "herbora_store_settings"
-        ? run(() => read(key, fallback), "GET", "/admin/settings", null, null, mapOne(HerboraContracts.settingsViewModel))
-        : read(key, fallback),
+      read: (key, fallback = []) => {
+        if (key === "herbora_store_settings") {
+          return run(() => read(key, fallback), "GET", "/admin/settings", null, null, mapOne(HerboraContracts.settingsViewModel));
+        }
+        if (key === "herbora_orders") {
+          return run(async () => {
+            const orders = await read(key, fallback);
+            const current = [];
+            for (const order of orders) current.push(await Orders.expireIfNeeded(order));
+            return current;
+          }, "GET", "/admin/orders", null, null, mapList(HerboraContracts.orderViewModel));
+        }
+        return read(key, fallback);
+      },
       write: (key, value) => write(key, value),
       settings: {
         get: () => run(() => read("herbora_store_settings", {}), "GET", "/admin/settings"),
         save: (value) => run(() => write("herbora_store_settings", value), "PUT", "/admin/settings", value),
+      },
+      orders: {
+        updateStatus: (updated) => run(async () => {
+          const orders = await read("herbora_orders", []);
+          const current = orders.find((item) => item.ref === updated.ref);
+          if (!current) throw new ApiError("Order not found.", 404, "order_not_found");
+          if (updated.orderStatus === "cancelled" && current.paymentStatus === "paid") throw new ApiError("Paid orders require the cancellation and refund approval process.", 409, "paid_order_requires_review");
+          if (updated.orderStatus === "cancelled" && current.paymentStatus === "processing") throw new ApiError("Wait for payment verification before cancelling this order.", 409, "payment_verification_pending");
+          if (updated.orderStatus === "cancelled" && ["expired", "delivered", "collected"].includes(current.orderStatus)) throw new ApiError("This order is no longer eligible for cancellation.", 409, "order_not_cancellable");
+          const next = orders.map((item) => item.ref === updated.ref ? updated : item);
+          await write("herbora_orders", next);
+          if (updated.orderStatus === "cancelled") await Orders.releaseReservation(updated, false);
+          return updated;
+        }, "PATCH", "/admin/orders/" + encodeURIComponent(String(updated.ref)) + "/status", {
+          status: updated.orderStatus,
+          location: updated.trackingCurrentLocation || null,
+          note: updated.trackingEvents?.[updated.trackingEvents.length - 1]?.note || ""
+        }, null, mapOne(HerboraContracts.orderViewModel)),
       },
     },
   };

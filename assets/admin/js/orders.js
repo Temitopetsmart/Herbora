@@ -28,15 +28,6 @@
   }
   const readOrders = () => Array.isArray(orderRecords) ? orderRecords : [];
   const readUsers = () => Array.isArray(userRecords) ? userRecords : [];
-  const writeOrders = async (orders) => {
-    try {
-      orderRecords = await HerboraApi.admin.write(ORDER_KEY, orders);
-      return true;
-    } catch (error) {
-      notify(error.message || "The browser could not save this update. Please try again.");
-      return false;
-    }
-  };
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
@@ -96,6 +87,7 @@
 
   const statusLabel = (order) => {
     if (order.status === "Cancelled") return "Cancelled";
+    if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "Cancellation requested";
     if (order.paymentStatus !== "paid") return "Awaiting payment";
     const labels = {
       Confirmed: "Confirmed",
@@ -113,6 +105,7 @@
 
   const statusCategory = (order) => {
     if (order.status === "Cancelled") return "cancelled";
+    if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "awaiting";
     if (order.paymentStatus !== "paid") return "awaiting";
     const status = String(order.status || "").toLowerCase();
     if (status === "confirmed") return "confirmed";
@@ -134,7 +127,7 @@
     escapeHtml(paymentLabel(status)) + '</span>';
 
   const nextMilestone = (order) => {
-    if (!order || order.paymentStatus !== "paid" || order.status === "Cancelled") return "";
+    if (!order || order.paymentStatus !== "paid" || order.status === "Cancelled" || order.orderStatus === "cancellation_requested") return "";
     const pickupSteps = ["Confirmed", "Processing", "Ready for pickup", "Collected"];
     const deliverySteps = ["Confirmed", "Processing", "Packed", "Dispatched", "Out for delivery", "Delivered"];
     const steps = order.method === "pickup" ? pickupSteps : deliverySteps;
@@ -226,7 +219,7 @@
       : (typeof HERBORA !== "undefined" ? HERBORA.config.address : "Store pickup location to be confirmed");
     const next = nextMilestone(order);
     const items = safeArray(order.items);
-    const canCancel = order.paymentStatus !== "paid" && order.status !== "Cancelled";
+    const canCancel = !["paid", "processing"].includes(order.paymentStatus) && !["Cancelled", "Expired"].includes(order.status);
     get("orderDialogTitle").textContent = order.ref || "Order details";
     get("orderDialogSubtitle").textContent = "Placed " + dateTime(order.created);
     get("orderDetailContent").innerHTML = `
@@ -261,6 +254,7 @@
           <div class="admin-order-grand-total"><span>Order total</span><strong>${escapeHtml(money(order.total))}</strong></div>
         </div>
       </section>
+      ${order.orderStatus === "cancellation_requested" ? '<section class="admin-order-payment-summary"><strong>Customer cancellation request</strong><p>' + escapeHtml(order.trackingEvents?.[order.trackingEvents.length - 1]?.note || "The customer requested cancellation.") + '</p><p class="mb-0">' + (order.paymentStatus === "paid" ? "This order is paid. A refund must be approved and verified through the payment provider; do not mark it cancelled here." : "Review the request. Cancelling this unpaid order will release its stock reservation.") + '</p></section>' : ""}
       <section class="admin-order-payment-summary">
         <div><small>PAYMENT METHOD</small><strong>${escapeHtml(order.payWith || "Not recorded")}</strong></div>
         <div><small>TRANSACTION REFERENCE</small><strong>${escapeHtml(order.txRef || "Not supplied")}</strong></div>
@@ -312,14 +306,15 @@
   };
 
   const saveUpdatedOrder = async (updated) => {
-    const orders = readOrders();
-    const index = orders.findIndex((order) => order.ref === updated.ref);
-    if (index < 0) {
-      notify("This order could not be found in the current browser.");
+    try {
+      const saved = await HerboraApi.admin.orders.updateStatus(updated);
+      if (!saved) return false;
+      orderRecords = readOrders().map((item) => item.ref === saved.ref ? saved : item);
+      return true;
+    } catch (error) {
+      notify(error.message || "The order update could not be saved. Please refresh and try again.");
       return false;
     }
-    orders[index] = updated;
-    return await writeOrders(orders);
   };
 
   const applyMilestone = async () => {
@@ -379,7 +374,8 @@
     if (order.paymentStatus === "paid") {
       return notify("Paid orders cannot be cancelled here because this preview does not process refunds.");
     }
-    if (order.status === "Cancelled") return;
+    if (order.paymentStatus === "processing") return notify("Wait for payment verification before cancelling this order.");
+    if (order.status === "Cancelled" || order.status === "Expired") return;
     if (!window.confirm("Cancel order " + order.ref + "? This will add a cancellation update to its tracking history.")) return;
     const now = new Date().toISOString();
     order.status = "Cancelled";
