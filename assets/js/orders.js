@@ -142,8 +142,12 @@ const Orders = (() => {
     await releaseStock(order, false);
     return order;
   };
-  const forUser = async (userId) => (await Promise.all((await all()).filter((order) => order.userId === userId).map(expireIfNeeded)))
-    .sort((a, b) => new Date(b.created) - new Date(a.created));
+  const forUser = async (userId) => {
+    const owned = (await all()).filter((order) => order.userId === userId);
+    const current = [];
+    for (const order of owned) current.push(await expireIfNeeded(order));
+    return current.sort((a, b) => new Date(b.created) - new Date(a.created));
+  };
 
   const find = async (ref, userId) => expireIfNeeded((await all()).find((order) => order.ref === ref && order.userId === userId) || null);
 
