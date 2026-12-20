@@ -72,11 +72,12 @@
           <p class="meta">Order number: <strong>${esc(order.ref)}</strong></p>
           <p class="price fs-2">${money(order.total)}</p>
           ${expiry ? '<p class="meta">' + expiry + '</p>' : ""}
-          ${order.paymentStatus === "processing"
+${order.paymentStatus === "processing"
             ? '<p class="meta">We are checking the payment provider response. Refresh this page to see the latest status.</p><button class="btn btn-outline-herb w-100" data-refresh-payment type="button">Refresh payment status</button>'
             : isLocal
               ? '<p class="meta">Preview only. No real money will be taken.</p><button class="btn btn-herb w-100 mb-2" data-pay="paid" type="button">Simulate successful payment</button><button class="btn btn-outline-herb w-100 mb-2" data-pay="failed" type="button">Simulate failed payment</button><button class="btn btn-link link-herb" data-pay="cancelled" type="button">Cancel payment</button>'
               : '<p class="meta">You will be redirected to the payment provider’s secure hosted checkout.</p><button class="btn btn-herb w-100" data-pay="start" type="button">Continue to secure payment</button>'}
+          ${order.orderStatus === "cancellation_requested" ? '<p class="meta mt-3">Your cancellation request is awaiting store review.</p>' : '<button class="btn btn-link link-herb mt-2" data-request-cancel type="button">Request order cancellation</button>'}
           <p class="small mt-3 mb-0"><a href="cart.html" class="link-herb">Return to your basket</a></p>
         </div>`;
       return;
@@ -112,6 +113,7 @@
             : ""}
         </div>
         ${tracking(order)}
+        ${!["delivered", "collected", "dispatched", "out_for_delivery", "ready_for_pickup", "cancellation_requested"].includes(order.orderStatus) ? '<p class="text-center mt-3"><button class="btn btn-link link-herb" data-request-cancel type="button">Request order cancellation</button></p>' : order.orderStatus === "cancellation_requested" ? '<p class="meta text-center mt-3">Your cancellation request is awaiting store review.</p>' : ""}
         <div class="order-next-actions d-flex flex-wrap justify-content-center gap-2">
           <a class="btn btn-herb" href="track.html?ref=${encodeURIComponent(order.ref)}">Track this order</a>
           ${order.userId ? '<a class="btn btn-outline-herb" href="account.html">My orders</a>' : ""}
@@ -156,6 +158,30 @@
       refresh.disabled = true;
       try { await verifyPayment(); render(); }
       catch (error) { Swal.fire({ icon: "error", title: "Unable to refresh payment", text: error.message || "Please try again." }); }
+      return;
+    }
+    const cancelRequest = event.target.closest("[data-request-cancel]");
+    if (cancelRequest) {
+      const answer = await Swal.fire({
+        icon: "warning",
+        title: "Request order cancellation?",
+        input: "textarea",
+        inputLabel: "Reason (optional)",
+        inputPlaceholder: "Tell the store why you need to cancel this order.",
+        showCancelButton: true,
+        confirmButtonText: "Send request",
+        confirmButtonColor: "#153D2C"
+      });
+      if (!answer.isConfirmed) return;
+      cancelRequest.disabled = true;
+      try {
+        order = await HerboraApi.orders.requestCancellation(ref, user?.id || null, answer.value || "", guestPhone || null);
+        render();
+        Swal.fire({ icon: "success", title: "Cancellation request sent", text: "The store will review your request. A paid order is not refunded automatically.", confirmButtonColor: "#153D2C" });
+      } catch (error) {
+        Swal.fire({ icon: "error", title: "Unable to send request", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+        cancelRequest.disabled = false;
+      }
       return;
     }
     const button = event.target.closest("[data-pay]");
