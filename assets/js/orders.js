@@ -8,11 +8,15 @@ const Orders = (() => {
   const code = (prefix) => prefix + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
 
   const quote = (lines, method, state) => {
-    const items = lines.flatMap(({ id, qty }) => {
-      const product = findProduct(id);
-      return product && product.inStock && Number.isInteger(qty) && qty > 0
-        ? [{ id: product.id, name: product.name, size: product.size, price: product.price, qty }]
-        : [];
+    const items = lines.flatMap((line) => {
+      const productId = String(line.productId ?? line.id ?? "");
+      const product = findProduct(productId);
+      const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.[0];
+      const qty = Number(line.qty);
+      const availableQty = !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
+      if (!product || product.status === "archived" || !variant || !variant.isAvailable || !Number.isInteger(qty) || qty < 1 || qty > availableQty) return [];
+      const price = HerboraContracts.fromMinorUnits(variant.priceMinor) ?? product.price;
+      return [{ id: String(product.id), productId: String(product.id), variantId: String(variant.id), name: product.name, size: variant.sizeLabel || product.size, variantLabel: variant.sizeLabel || product.size, price, unitPriceMinor: variant.priceMinor, qty }];
     });
     const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     const fee = method === "pickup" ? 0 : state ? Delivery.fee(state, subtotal) : null;
