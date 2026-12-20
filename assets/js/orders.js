@@ -163,6 +163,7 @@ const Orders = (() => {
   const requestCancellation = async (ref, userId, reason = "", guestPhone = null) => {
     const order = guestPhone ? await lookup(ref, guestPhone) : await find(ref, userId);
     if (!order) throw new Error("We could not verify this order.");
+    if (order.paymentStatus === "processing") throw new Error("Wait for payment verification before requesting cancellation.");
     if (["delivered", "collected", "cancelled", "expired"].includes(order.orderStatus)) {
       throw new Error("This order is no longer eligible for a cancellation request.");
     }
