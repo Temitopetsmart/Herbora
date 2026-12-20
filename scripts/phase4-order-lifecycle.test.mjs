@@ -112,3 +112,40 @@ test("guest checkout does not require a signed-in account and collects contact e
   assert.match(checkout, /clientRequestId/);
   assert.doesNotMatch(checkout, /Auth\.requireLogin\(\)/);
 });
+
+test("guest cancellation requests preserve payment state and await store review", async () => {
+  const products = [{
+    id: "p-2", slug: "herbal-tea", name: "Herbal Tea", status: "active",
+    price: 1800, variants: [{ id: "v-2", sizeLabel: "20 bags", priceMinor: 180000, stockQty: 5, reservedQty: 0, isAvailable: true }]
+  }];
+  const records = new Map([["herbora_products", products], ["herbora_orders", []]]);
+  let sequence = 0;
+  const context = {
+    HERBORA: { products, categories: [], config: {} },
+    findProduct: id => products.find(product => String(product.id) === String(id)),
+    HerboraContracts: {
+      fromMinorUnits: value => Number(value) / 100,
+      toMinorUnits: value => Math.round(Number(value) * 100),
+      normalisePaymentStatus: value => value
+    },
+    Delivery: { states: ["Ogun"], fee: () => 0 },
+    crypto: { randomUUID: () => "cancel-" + (++sequence) },
+    HerboraApi: {
+      read: async (key, fallback) => records.has(key) ? structuredClone(records.get(key)) : structuredClone(fallback),
+      write: async (key, value) => { records.set(key, structuredClone(value)); return value; }
+    },
+    Date,
+    structuredClone,
+    console
+  };
+  vm.runInNewContext(read("assets/js/orders.js") + "\nglobalThis.__Orders = Orders;", context);
+  const order = await context.__Orders.place(null, {
+    lines: [{ productId: "p-2", variantId: "v-2", qty: 1 }],
+    method: "pickup", address: null, payWith: "Card", clientRequestId: "cancel-request-1",
+    contact: { name: "Guest Customer", phone: "+2348012345678", email: "guest@example.com" }
+  });
+  const requested = await context.__Orders.requestCancellation(order.ref, null, "Placed by mistake", "+2348012345678");
+  assert.equal(requested.orderStatus, "cancellation_requested");
+  assert.equal(requested.paymentStatus, "pending");
+  assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 1);
+});
