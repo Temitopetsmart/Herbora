@@ -9,7 +9,7 @@
   if (!customersPage && !bookingsPage && !reviewsPage) return;
   const $=id=>document.getElementById(id);
   const arr=value=>Array.isArray(value)?value:[];
-  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));return value;}catch{return [];}};
+  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));if(key==="herbora_users"&&Array.isArray(value))return value.map(user=>HerboraContracts.userViewModel(user));return value;}catch{return [];}};
   const save=(key,value)=>{try{let persisted=value;if(key==="herbora_bookings"&&Array.isArray(value))persisted=value.map(booking=>HerboraContracts.normaliseBookingDto(booking));localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this update.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
