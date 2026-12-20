@@ -312,14 +312,15 @@
   };
 
   const saveUpdatedOrder = async (updated) => {
-    const orders = readOrders();
-    const index = orders.findIndex((order) => order.ref === updated.ref);
-    if (index < 0) {
-      notify("This order could not be found in the current browser.");
+    try {
+      const saved = await HerboraApi.admin.orders.updateStatus(updated);
+      if (!saved) return false;
+      orderRecords = readOrders().map((item) => item.ref === saved.ref ? saved : item);
+      return true;
+    } catch (error) {
+      notify(error.message || "The order update could not be saved. Please refresh and try again.");
       return false;
     }
-    orders[index] = updated;
-    return await writeOrders(orders);
   };
 
   const applyMilestone = async () => {
