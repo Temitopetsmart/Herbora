@@ -63,7 +63,6 @@
 
     if (order.paymentStatus !== "paid") {
       const isLocal = HerboraApi.driver === "local";
-      const isExpired = order.paymentStatus === "expired";
       const expiry = order.expiresAt ? "Payment must be completed before " + esc(formatTrackingDate(order.expiresAt)) + "." : "";
       page.innerHTML = `
         <div class="summary narrow text-center payment-demo-panel">
