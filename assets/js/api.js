@@ -382,8 +382,12 @@
           return run(() => read(key, fallback), "GET", "/admin/settings", null, null, mapOne(HerboraContracts.settingsViewModel));
         }
         if (key === "herbora_orders") {
-          return run(async () => Promise.all((await read(key, fallback)).map((order) => Orders.expireIfNeeded(order))),
-            "GET", "/admin/orders", null, null, mapList(HerboraContracts.orderViewModel));
+          return run(async () => {
+            const orders = await read(key, fallback);
+            const current = [];
+            for (const order of orders) current.push(await Orders.expireIfNeeded(order));
+            return current;
+          }, "GET", "/admin/orders", null, null, mapList(HerboraContracts.orderViewModel));
         }
         return read(key, fallback);
       },
