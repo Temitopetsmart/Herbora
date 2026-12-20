@@ -210,7 +210,7 @@
     const type=record.type==="paid"?"paid":"free";
     const feeMinor=isMinor(record.feeMinor)?Number(record.feeMinor):toMinorUnits(record.fee)??0;
     const startsAt=toIsoUtc(record.startsAt)||lagosDateTimeToIso(record.date,record.time);
-    const holdExpiresAt=toIsoUtc(record.holdExpiresAt)||toIsoUtc(record.holdUntil);
+    const holdExpiresAt=toIsoUtc(record.holdExpiresAt)||(Number(record.holdUntil)>0?toIsoUtc(record.holdUntil):null);
     const createdAt=toIsoUtc(record.createdAt??record.created);
     const updatedAt=toIsoUtc(record.updatedAt??record.updated??createdAt);
     const paymentStatus=normalisePaymentStatus(record.paymentStatus??record.payment?.status??(type==="free"?"not_required":"pending"));
