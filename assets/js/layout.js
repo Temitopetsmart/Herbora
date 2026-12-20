@@ -71,7 +71,6 @@
         '<div class="footer-bottom">' +
           '<span>© ' + new Date().getFullYear() + ' ' + escapeHtml(config.name) + '. Website preview.</span>' +
           '<span>Sample products, images and payment flow are for demonstration.</span>' +
-          '<button class="foot-link" id="resetDemo" type="button">Reset demo data</button>' +
         '</div>' +
       '</div>' +
     '</footer>';
@@ -92,35 +91,7 @@
     if (skipLink) skipLink.setAttribute("href", "#" + main.id);
   }
 
-  document.addEventListener("click", async (event) => {
-    if (!event.target.closest("#resetDemo")) return;
-    const answer = await Swal.fire({
-      icon: "warning",
-      title: "Reset demo data?",
-      text: "This removes accounts, baskets, orders and bookings stored in this browser.",
-      showCancelButton: true,
-      confirmButtonText: "Reset",
-      confirmButtonColor: "#203b2d",
-    });
-    if (!answer.isConfirmed) return;
-    Auth.logout();
-    Object.keys(localStorage)
-      .filter((key) => key.startsWith("herbora_"))
-      .forEach((key) => localStorage.removeItem(key));
-    location.href = "index.html";
-  });
-
   document.addEventListener("click", (event) => {
-    const soon = event.target.closest("[data-soon]");
-    if (soon) {
-      Swal.fire({
-        icon: "info",
-        title: soon.dataset.soon,
-        text: "This comes in a later stage of the demo.",
-        confirmButtonColor: "#203b2d",
-      });
-    }
-
     const menu = document.getElementById("mainNav");
     if (menu && event.target.closest("#mainNav .nav-link") && menu.classList.contains("show")) {
       bootstrap.Collapse.getOrCreateInstance(menu).hide();

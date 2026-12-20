@@ -41,7 +41,7 @@
               <input class="form-control" id="email" type="email" value="${esc(user.email)}" disabled>
               <small class="account-field-note">Your email address is used for this demo account and cannot be changed here.</small>
               <label class="form-label mt-3" for="phone">Phone number</label>
-              <input class="form-control" id="phone" type="tel" required pattern="\\\\+?[0-9 \\\\-]{7,16}" autocomplete="tel" value="${esc(user.phone)}">
+              <input class="form-control" id="phone" type="tel" required pattern="\\+?[0-9 \\-]{7,16}" autocomplete="tel" value="${esc(user.phone)}">
               <button class="btn btn-herb mt-4" type="submit">Save changes</button>
             </form>
           </section>

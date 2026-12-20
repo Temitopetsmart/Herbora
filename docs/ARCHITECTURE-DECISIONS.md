@@ -1,0 +1,34 @@
+# Herbora architecture decisions
+
+Status: Phase 0 decisions approved on 20 December 2026.
+
+These decisions guide the frontend preparation and subsequent PHP/MySQL implementation. They do not represent a production deployment or payment-provider configuration.
+
+## Approved decisions
+
+1. **Hosting and rendering:** PHP + MySQL. Product and catalogue pages will be server-rendered.
+2. **Payments:** Use a hosted payment page from a supported Nigerian payment provider. The final provider (Paystack or Flutterwave) will be selected during integration after account and commercial requirements are confirmed.
+3. **Inventory:** Reserve stock when an order is created. Release reserved stock when an unpaid order expires. Stock quantity must be authoritative on the server.
+4. **Product variants:** Support multiple pack sizes/variants, each with its own price and stock quantity.
+5. **Promotions and tax:** Deferred. Keep data contracts extensible, but do not implement coupon, discount or VAT behaviour until the business rules are confirmed.
+6. **Guest checkout:** Allowed. Orders may have no registered user account; contact and tracking protections are required.
+7. **Cancellation and refunds:** Customers may request cancellation before fulfilment. Admin approval is required for cancellation/refund handling. Paid refunds must be processed and verified through the payment provider; the browser must never mark a refund complete.
+8. **Reviews:** Only paid orders that reach Delivered or Collected qualify. The review must be linked to the qualifying order/product. Resubmission after rejection requires a defined moderation policy before backend implementation.
+9. **Notifications:** Email for order and payment events; WhatsApp for important updates where appropriate. Message templates, consent and provider selection will be confirmed before launch.
+10. **Expiry:** Unpaid orders expire after 30 minutes. Consultation holds expire after 10 minutes. Expiry is enforced by the server.
+11. **Order tracking:** Generate unpredictable public order references on the server. Guest tracking must be protected with rate limiting and a secure verification method.
+12. **Delivery pricing:** Calculate delivery by state initially. Keep the model extensible for future LGA/weight pricing.
+
+## Implementation constraints
+
+- All prices, totals, stock, payment outcomes, booking availability and authorisation are server-authoritative in production.
+- The browser may display a payment state but cannot set an order to paid.
+- Payment confirmation must use provider verification and signed server-to-server webhook processing, with idempotency and amount/currency matching.
+- Promotions and tax remain out of scope until explicitly decided.
+- Current GitHub Pages/localStorage behaviour remains a preview only and must not store real customer or payment data.
+
+## Roadmap status
+
+- Phase 0: Decisions recorded and approved.
+- Phase 1: Confirmed frontend bug/security fixes and targeted regression checks completed. Full visual and browser-journey QA remains in Phase 8.
+- Phases 2–8: Not started.

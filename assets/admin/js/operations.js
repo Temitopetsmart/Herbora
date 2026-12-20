@@ -73,7 +73,7 @@
       :"Showing all recorded orders.";
 
     const top=new Map();
-    orders.forEach(order=>arr(order.items).forEach(item=>{
+    paid.filter(order=>order.status!=="Cancelled").forEach(order=>arr(order.items).forEach(item=>{
       const id=String(item.id??item.productId??item.name??"unknown");
       const quantity=Math.max(0,Number(item.qty??item.quantity)||0);
       const price=Number(item.price??item.unitPrice)||0;
@@ -108,7 +108,7 @@
     }).join(""):'<tr><td colspan="7" class="admin-empty-cell">No orders in this date range.</td></tr>';
     return data;
   }
-  function csvCell(value){const s=String(value??"");return '"'+s.replace(/"/g,'""')+'"';}
+  function csvCell(value){let s=String(value??"");if(/^[\u0000-\u0020]*[=+\-@]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
   function exportReport(){
     const data=reportData();if(!data)return;
     if(!data.orders.length)return toast("There are no orders to export for this date range.");

@@ -37,6 +37,29 @@ for (const file of html) {
     errors.push(`Duplicate HTML id(s) in ${relative(file)}: ${[...new Set(duplicates)].join(", ")}`);
   }
 
+  const vendorTags = [...source.matchAll(/<(?:script|link)\b[^>]*>/gis)].map((match) => match[0]);
+  for (const tag of vendorTags) {
+    const vendorUrl = tag.match(/\b(?:src|href)\s*=\s*["'](https:\/\/(?:cdn\.jsdelivr\.net|cdnjs\.cloudflare\.com)\/[^"']+)["']/i)?.[1];
+    if (!vendorUrl) continue;
+    if (!/\bintegrity\s*=\s*["'][^"']+["']/i.test(tag)) {
+      errors.push("Missing Subresource Integrity on vendor asset in " + relative(file) + ": " + vendorUrl);
+    }
+    if (!/\bcrossorigin\s*=\s*["']anonymous["']/i.test(tag)) {
+      errors.push('Missing crossorigin="anonymous" on vendor asset in ' + relative(file) + ": " + vendorUrl);
+    }
+  }
+  const expectedSweetAlertUrl = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
+  if (source.includes("sweetalert2") && !source.includes(expectedSweetAlertUrl)) {
+    errors.push("Invalid or malformed pinned SweetAlert2 URL in " + relative(file) + ".");
+  }
+  if (source.includes("sweetalert2.all.min.js.26.25")) {
+    errors.push("Malformed duplicated SweetAlert2 asset path in " + relative(file) + ".");
+  }
+
+  if (/sweetalert2@11(?:["'/]|$)/i.test(source)) {
+    errors.push("Floating SweetAlert2 major-version CDN reference in " + relative(file) + ".");
+  }
+
   const references = [
     ...source.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi),
   ].map((match) => match[1]);

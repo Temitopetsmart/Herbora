@@ -74,14 +74,15 @@ const Cart = (() => {
       Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: `Maximum ${MAX} per product`, showConfirmButton: false, timer: 1800 });
       return false;
     }
-    if (line) line.qty = Math.min(current + amount, MAX);
-    else items.push({ id: product.id, qty: Math.min(amount, MAX) });
+    const nextQty = Math.min(current + amount, MAX);
+    if (line) line.qty = nextQty;
+    else items.push({ id: product.id, qty: nextQty });
     if (!save()) return false;
     Swal.fire({
       toast: true,
       position: "bottom-end",
       icon: "success",
-      title: `${product.name} added`,
+      text: nextQty < current + amount ? `Added ${product.name} (maximum ${MAX} per product)` : `${product.name} added`,
       showConfirmButton: false,
       timer: 1800,
     });
@@ -128,15 +129,15 @@ const Cart = (() => {
         const p = findProduct(i.id);
         return `
       <div class="cart-item">
-        <a class="cart-thumb" href="product.html?slug=${p.slug}" aria-label="View ${p.name}">${productArt(p)}</a>
+        <a class="cart-thumb" href="product.html?slug=${encodeURIComponent(p.slug)}" aria-label="View ${esc(p.name)}">${productArt(p)}</a>
         <div class="flex-grow-1">
-          <strong>${p.name}</strong>
-          <div class="meta">${p.size} &middot; ${money(p.price)}</div>
+          <strong>${esc(p.name)}</strong>
+          <div class="meta">${esc(p.size)} &middot; ${money(p.price)}</div>
           <div class="qty mt-2">
             <button data-qty="-1" data-id="${p.id}" aria-label="Decrease quantity">&minus;</button>
             <span>${i.qty}</span>
             <button data-qty="1" data-id="${p.id}" aria-label="Increase quantity">+</button>
-            <button class="ms-2" data-remove="${p.id}" aria-label="Remove ${p.name}"><i class="fa-regular fa-trash-can"></i></button>
+            <button class="ms-2" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}"><i class="fa-regular fa-trash-can"></i></button>
           </div>
         </div>
         <strong class="text-nowrap">${money(p.price * i.qty)}</strong>

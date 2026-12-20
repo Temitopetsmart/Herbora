@@ -58,7 +58,7 @@
 
         <div id="pickupInfo" class="summary mb-4 d-none">
           <h2 class="h5">Pickup location</h2>
-          <p class="mb-1">${HERBORA.config.address}</p>
+          <p class="mb-1">${esc(HERBORA.config.address)}</p>
           <p class="meta mb-0">${Delivery.pickupNote}</p>
         </div>
 
@@ -84,13 +84,13 @@
   const method = () => form.elements.method.value;
 
   const line = (label, amount) =>
-    `<div class="d-flex justify-content-between gap-3"><span>${label}</span><span>${amount}</span></div>`;
+    `<div class="d-flex justify-content-between gap-3"><span>${esc(label)}</span><span>${esc(amount)}</span></div>`;
 
   const review = () => {
     const q = Orders.quote(Cart.items(), method(), $("state").value);
     $("review").innerHTML =
       q.items
-        .map((i) => line(`${i.name} &times; ${i.qty}`, money(i.price * i.qty)))
+        .map((i) => line(`${i.name} × ${i.qty}`, money(i.price * i.qty)))
         .join("") +
       "<hr>" +
       line("Subtotal", money(q.subtotal)) +

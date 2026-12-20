@@ -4,8 +4,6 @@ const HERBORA = {
     name: "Herbora",
     locale: "en-NG",
     currency: "NGN",
-    announcement:
-      "Demo store: sample products and prices. No real orders or payments.",
     address: "Store address to be supplied",
   },
 
@@ -124,26 +122,6 @@ const HERBORA = {
     },
   ],
 
-  reviews: [
-    {
-      name: "Sample Customer A",
-      rating: 5,
-      date: "Sample date",
-      text: "Ordering was easy and the packaging looked neat.",
-    },
-    {
-      name: "Sample Customer B",
-      rating: 4,
-      date: "Sample date",
-      text: "I liked being able to choose store pickup.",
-    },
-    {
-      name: "Sample Customer C",
-      rating: 5,
-      date: "Sample date",
-      text: "The consultation helped me understand the product range.",
-    },
-  ],
 };
 
 const money = (amount) =>
