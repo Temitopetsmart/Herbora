@@ -66,7 +66,7 @@ const Orders = (() => {
     const duplicate = clientRequestId && orders.find((order) => order.clientRequestId === clientRequestId);
     if (duplicate) return duplicate;
     const phoneKey = (value) => String(value || "").replace(/\D/g, "");
-    const unpaid = orders.find((order) => (customerId ? order.userId === customerId : !order.userId && phoneKey(order.contact?.phone) === phoneKey(contact.phone)) && !["paid", "failed", "expired", "refunded"].includes(order.paymentStatus) && order.orderStatus !== "cancelled" && Date.parse(order.expiresAt || "") > Date.now());
+    const unpaid = orders.find((order) => (customerId ? order.userId === customerId : !order.userId && phoneKey(order.contact?.phone) === phoneKey(contact.phone)) && !["paid", "expired", "refunded"].includes(order.paymentStatus) && order.orderStatus !== "cancelled" && Date.parse(order.expiresAt || "") > Date.now());
     if (unpaid) throw new Error("You already have an unpaid order (" + unpaid.ref + "). Continue payment or wait for it to expire before creating another.");
     const created = new Date().toISOString();
     const quoteData = quote(lines, method, address?.state);
@@ -194,5 +194,5 @@ const Orders = (() => {
     return order;
   };
 
-  return { quote, place, find, forUser, lookup, pay, expireIfNeeded };
+  return { quote, place, find, forUser, lookup, pay, expireIfNeeded, releaseReservation: releaseStock };
 })();
