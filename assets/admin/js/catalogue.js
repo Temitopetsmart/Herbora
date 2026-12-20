@@ -316,7 +316,11 @@
     const id = String(current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1));
     const currentVariant = current?.variants?.[0] || {};
     const reservedQty = Number.isSafeInteger(currentVariant.reservedQty) ? currentVariant.reservedQty : 0;
+    if (stockQty !== null && stockQty < reservedQty) throw new Error("Stock quantity cannot be lower than units already reserved.");
     const available = stockQty === null ? Boolean(formValues.inStock) : stockQty - reservedQty > 0;
+    const additionalVariants = Array.isArray(formValues.additionalVariants) ? formValues.additionalVariants : [];
+    const sizeKeys = [size, ...additionalVariants.map((variant) => variant.sizeLabel)].map((value) => value.trim().toLowerCase());
+    if (new Set(sizeKeys).size !== sizeKeys.length) throw new Error("Each product pack size must be unique.");
     const primaryVariant = {
       id: currentVariant.id || "var_" + String(id) + "_default",
       sku: currentVariant.sku || null,
@@ -337,7 +341,7 @@
       categoryId: category.id,
       price: Math.round(price),
       size,
-      variants: [primaryVariant, ...(current?.variants?.slice(1) || [])],
+      variants: [primaryVariant, ...additionalVariants],
       description: formValues.description.trim(),
       image,
       inStock: available,
@@ -369,6 +373,7 @@
         size: get("productSize").value,
         stockQty: get("productStockQty").value,
         lowStockThreshold: get("productLowStockThreshold").value,
+        additionalVariants: collectAdditionalVariants(),
         image: get("productImage").value,
         description: get("productDescription").value,
         inStock: get("productInStock").checked,
