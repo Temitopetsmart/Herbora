@@ -74,14 +74,15 @@ const Cart = (() => {
       Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: `Maximum ${MAX} per product`, showConfirmButton: false, timer: 1800 });
       return false;
     }
-    if (line) line.qty = Math.min(current + amount, MAX);
-    else items.push({ id: product.id, qty: Math.min(amount, MAX) });
+    const nextQty = Math.min(current + amount, MAX);
+    if (line) line.qty = nextQty;
+    else items.push({ id: product.id, qty: nextQty });
     if (!save()) return false;
     Swal.fire({
       toast: true,
       position: "bottom-end",
       icon: "success",
-      title: `${product.name} added`,
+      title: nextQty < current + amount ? `Added ${product.name} (maximum ${MAX} per product)` : `${product.name} added`,
       showConfirmButton: false,
       timer: 1800,
     });
