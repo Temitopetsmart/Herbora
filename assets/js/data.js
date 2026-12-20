@@ -120,6 +120,18 @@ const HERBORA = {
       tone: "#A98B5D",
       image: "",
     },
+    {
+      id: 9, slug: "bitter-leaf-blend", name: "Bitter Leaf Blend", category: "blends", price: 4800, size: "500 ml", inStock: true, featured: false, best: false, tone: "#35532E", image: "",
+    },
+    {
+      id: 10, slug: "scent-leaf-tea", name: "Scent Leaf Tea", category: "teas", price: 2600, size: "20 bags", inStock: true, featured: false, best: false, tone: "#5F7A3A", image: "",
+    },
+    {
+      id: 11, slug: "dried-ginger-slices", name: "Dried Ginger Slices", category: "dried", price: 1800, size: "150 g", inStock: true, featured: false, best: false, tone: "#A9803F", image: "",
+    },
+    {
+      id: 12, slug: "herbal-black-soap", name: "Herbal Black Soap", category: "care", price: 1500, size: "150 g", inStock: true, featured: false, best: false, tone: "#3A2E24", image: "",
+    },
   ],
 
 };
@@ -133,62 +145,6 @@ const money = (amount) =>
 
 const findProduct = (id) => HERBORA.products.find((p) => String(p.id) === String(id) && p.status !== "archived");
 const moneyMinor = (amountMinor) => HerboraContracts.formatMoneyMinor(amountMinor, HERBORA.config.locale, HERBORA.config.currency);
-
-/* ===== Phase 2 data ===== */
-HERBORA.products.push(
-  {
-    id: 9,
-    slug: "bitter-leaf-blend",
-    name: "Bitter Leaf Blend",
-    category: "blends",
-    price: 4800,
-    size: "500 ml",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#35532E",
-    image: "",
-  },
-  {
-    id: 10,
-    slug: "scent-leaf-tea",
-    name: "Scent Leaf Tea",
-    category: "teas",
-    price: 2600,
-    size: "20 bags",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#5F7A3A",
-    image: "",
-  },
-  {
-    id: 11,
-    slug: "dried-ginger-slices",
-    name: "Dried Ginger Slices",
-    category: "dried",
-    price: 1800,
-    size: "150 g",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#A9803F",
-    image: "",
-  },
-  {
-    id: 12,
-    slug: "herbal-black-soap",
-    name: "Herbal Black Soap",
-    category: "care",
-    price: 1500,
-    size: "150 g",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#3A2E24",
-    image: "",
-  },
-);
 
 // Neutral placeholder descriptions. No health claims.
 const descriptions = {
