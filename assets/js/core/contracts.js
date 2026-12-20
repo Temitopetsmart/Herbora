@@ -332,19 +332,6 @@
         isAvailable
       };
     });
-    if(variants.length){
-      const primary=variants[0];
-      if(Object.prototype.hasOwnProperty.call(record,"price")&&toMinorUnits(record.price)!==primary.priceMinor)primary.priceMinor=toMinorUnits(record.price)??primary.priceMinor;
-      if(Object.prototype.hasOwnProperty.call(record,"size")&&String(record.size??"")!==primary.sizeLabel){primary.sizeLabel=String(record.size??"");primary.name=primary.sizeLabel;}
-      if(Object.prototype.hasOwnProperty.call(record,"inStock")){
-        const derivedAvailability=primary.stockQty===null?Boolean(primary.isAvailable):primary.stockQty-primary.reservedQty>0;
-        if(Boolean(record.inStock)!==derivedAvailability){
-          if(record.inStock===false)primary.stockQty=0;
-          else if(record.inStock===true&&primary.stockQty===0)primary.stockQty=null;
-          primary.isAvailable=Boolean(record.inStock);
-        }
-      }
-    }
     let images=Array.isArray(record.images)?record.images.filter(Boolean).map((image,index)=>typeof image==="string"?{
       url:image,alt:name,sortOrder:index
     }:{
