@@ -5,18 +5,18 @@ const Store = {
     try {
       const value = JSON.parse(localStorage.getItem(key));
       const result = value == null ? fallback : value;
-      return key === "herbora_orders" && Array.isArray(result)
-        ? result.map((order) => HerboraContracts.orderViewModel(order))
-        : result;
+      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
+      if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
+      return result;
     } catch {
       return fallback;
     }
   },
   write(key, value) {
     try {
-      const persisted = key === "herbora_orders" && Array.isArray(value)
-        ? value.map((order) => HerboraContracts.normaliseOrderDto(order))
-        : value;
+      let persisted = value;
+      if (key === "herbora_orders" && Array.isArray(value)) persisted = value.map((order) => HerboraContracts.normaliseOrderDto(order));
+      if (key === "herbora_bookings" && Array.isArray(value)) persisted = value.map((booking) => HerboraContracts.normaliseBookingDto(booking));
       localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch (error) {
