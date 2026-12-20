@@ -96,7 +96,7 @@
       <div class="account-address-item">
         <span class="account-address-icon"><i class="fa-solid fa-location-dot"></i></span>
         <span class="account-address-text"><strong>${esc(address.area)}, ${esc(address.state)}</strong><small>${addressText(address)}</small></span>
-        <button class="account-address-delete" type="button" data-delete="${index}" aria-label="Delete saved address">Remove</button>
+        <button class="account-address-delete" type="button" data-delete="${esc(address.id)}" aria-label="Delete saved address">Remove</button>
       </div>`).join("") ||
       '<div class="account-empty-inline"><i class="fa-regular fa-map"></i><span>No saved addresses yet. Add one for a quicker checkout.</span></div>';
   };
@@ -138,7 +138,7 @@
   page.addEventListener("click",async event=>{
     const remove=event.target.closest("[data-delete]");
     if(remove&&(await confirmBox("Remove this saved address?")).isConfirmed){
-      Auth.update({addresses:Auth.user().addresses.filter((_,index)=>index!==Number(remove.dataset.delete))});
+      Auth.update({addresses:Auth.user().addresses.filter((address)=>String(address.id)!==String(remove.dataset.delete))});
       listAddresses();
       toast("Address removed");
     }
