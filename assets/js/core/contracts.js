@@ -68,9 +68,126 @@
     const value=new Date(String(date)+"T"+String(time)+":00+01:00");
     return Number.isNaN(value.getTime())?null:value.toISOString();
   };
+  const TRACKING_STATUS_LABELS = Object.freeze({
+    order_placed:"Order placed",payment_confirmed:"Payment confirmed",confirmed:"Confirmed",
+    processing:"Processing",packed:"Packed",dispatched:"Dispatched",out_for_delivery:"Out for delivery",
+    ready_for_pickup:"Ready for pickup",collected:"Collected",delivered:"Delivered",cancelled:"Order cancelled",
+    expired:"Order expired"
+  });
+  const normaliseTrackingStatus = value => {
+    const raw=String(value??"").trim(),key=raw.toLowerCase().replaceAll(" ","_").replaceAll("-","_");
+    if(TRACKING_STATUS_LABELS[key])return key;
+    if(key==="order_cancelled")return "cancelled";
+    if(key==="payment_confirmed")return "payment_confirmed";
+    const orderKey=normaliseOrderStatus(raw);
+    return ORDER_STATUS_LABELS[orderKey]&&raw?orderKey:"order_placed";
+  };
+  const trackingStatusLabel = value => TRACKING_STATUS_LABELS[String(value??"")]||orderStatusLabel(value)||String(value??"Order update");
+  const isMinor = value => value!==null&&value!==undefined&&value!==""&&Number.isSafeInteger(Number(value));
+  const normaliseOrderDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const paymentStatus=normalisePaymentStatus(record.paymentStatus??record.payment?.status);
+    const orderStatus=normaliseOrderStatus(record.orderStatus??record.status);
+    const items=(Array.isArray(record.items)?record.items:[]).filter(item=>item&&typeof item==="object").map(item=>{
+      const qty=Math.max(0,Math.floor(Number(item.qty??item.quantity)||0));
+      const unitPriceMinor=isMinor(item.unitPriceMinor)?Number(item.unitPriceMinor):toMinorUnits(item.price??item.unitPrice)??0;
+      return {
+        productId:String(item.productId??item.id??""),
+        variantId:item.variantId==null?null:String(item.variantId),
+        sku:item.sku==null?null:String(item.sku),
+        name:String(item.name??"Product"),
+        variantLabel:String(item.variantLabel??item.size??""),
+        qty,
+        unitPriceMinor,
+        lineTotalMinor:isMinor(item.lineTotalMinor)?Number(item.lineTotalMinor):unitPriceMinor*qty
+      };
+    });
+    const subtotalMinor=isMinor(record.subtotalMinor)?Number(record.subtotalMinor):toMinorUnits(record.subtotal)??items.reduce((sum,item)=>sum+item.lineTotalMinor,0);
+    const deliveryFeeMinor=isMinor(record.deliveryFeeMinor)?Number(record.deliveryFeeMinor):toMinorUnits(record.fee)??0;
+    const totalMinor=isMinor(record.totalMinor)?Number(record.totalMinor):toMinorUnits(record.total)??subtotalMinor+deliveryFeeMinor;
+    const createdAt=toIsoUtc(record.createdAt??record.created);
+    const updatedAt=toIsoUtc(record.updatedAt??record.updated??createdAt);
+    const legacyEvents=Array.isArray(record.tracking?.events)?record.tracking.events:[];
+    const sourceEvents=Array.isArray(record.trackingEvents)?record.trackingEvents:legacyEvents;
+    const trackingEvents=sourceEvents.filter(event=>event&&typeof event==="object").map(event=>({
+      id:event.id==null?null:String(event.id),
+      status:normaliseTrackingStatus(event.status),
+      note:String(event.note??""),
+      location:event.location??null,
+      occurredAt:toIsoUtc(event.occurredAt??event.timestamp),
+      actorId:event.actorId==null?null:String(event.actorId)
+    }));
+    const payment=record.payment&&typeof record.payment==="object"?record.payment:{
+      provider:null,
+      providerReference:record.txRef==null?null:String(record.txRef),
+      amountMinor:totalMinor,
+      currency:String(record.currency||"NGN"),
+      status:paymentStatus,
+      paidAt:null
+    };
+    return {
+      id:String(record.id??record.publicRef??record.ref??""),
+      publicRef:String(record.publicRef??record.ref??""),
+      userId:record.userId==null?null:String(record.userId),
+      contact:record.contact&&typeof record.contact==="object"?record.contact:{},
+      fulfilmentMethod:record.fulfilmentMethod??record.method??"delivery",
+      addressSnapshot:record.addressSnapshot??record.address??null,
+      items,
+      currency:String(record.currency||"NGN"),
+      subtotalMinor,
+      deliveryFeeMinor,
+      discountTotalMinor:isMinor(record.discountTotalMinor)?Number(record.discountTotalMinor):0,
+      taxTotalMinor:isMinor(record.taxTotalMinor)?Number(record.taxTotalMinor):0,
+      totalMinor,
+      orderStatus,
+      paymentStatus,
+      payment:{
+        provider:payment.provider??null,
+        providerReference:payment.providerReference??record.txRef??null,
+        amountMinor:isMinor(payment.amountMinor)?Number(payment.amountMinor):totalMinor,
+        currency:String(payment.currency||record.currency||"NGN"),
+        status:normalisePaymentStatus(payment.status??paymentStatus),
+        paidAt:toIsoUtc(payment.paidAt)
+      },
+      paymentMethod:record.paymentMethod??record.payWith??null,
+      expiresAt:toIsoUtc(record.expiresAt),
+      trackingEvents,
+      createdAt,
+      updatedAt,
+      createdBy:record.createdBy??record.userId??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const orderViewModel = value => {
+    const dto=normaliseOrderDto(value);
+    return {
+      ...dto,
+      ref:dto.publicRef,
+      created:dto.createdAt,
+      updated:dto.updatedAt,
+      method:dto.fulfilmentMethod,
+      address:dto.addressSnapshot,
+      payWith:dto.paymentMethod,
+      status:orderStatusLabel(dto.orderStatus),
+      items:dto.items.map(item=>({...item,id:item.productId,size:item.variantLabel,price:fromMinorUnits(item.unitPriceMinor)})),
+      subtotal:fromMinorUnits(dto.subtotalMinor)??0,
+      fee:fromMinorUnits(dto.deliveryFeeMinor)??0,
+      total:fromMinorUnits(dto.totalMinor)??0,
+      txRef:dto.payment.providerReference,
+      tracking:{
+        currentLocation:null,
+        events:dto.trackingEvents.map(event=>({
+          ...event,
+          status:trackingStatusLabel(event.status),
+          timestamp:event.occurredAt
+        }))
+      }
+    };
+  };
+
   window.HerboraContracts=Object.freeze({
     currency:"NGN",timeZone:"Africa/Lagos",ORDER_STATUS_LABELS,PAYMENT_STATUS_LABELS,REVIEW_STATUS_LABELS,
-    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,
+    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,
     orderStatusLabel,paymentStatusLabel,reviewStatusLabel,
     toMinorUnits,fromMinorUnits,formatMoneyMinor,toIsoUtc,legacyDateToIso,lagosDateTimeToIso
   });
