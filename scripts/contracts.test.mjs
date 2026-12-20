@@ -101,7 +101,13 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
       salt: "legacy-salt", hash: "legacy-hash", hashIterations: 150000,
       addresses: [{ label: "Home", street: "12 Demo Street", area: "Igbesa", state: "Ogun" }],
       createdAt: "2026-12-20T12:00:00+01:00"
-    }])]
+    }])],
+    ["herbora_store_settings", JSON.stringify({
+      storeName: "Herbora", email: "hello@example.com", phone: "+2348012345678",
+      whatsapp: "2348012345678", address: "Igbesa, Ogun", consultDays: [1, 3, 5],
+      consultTimes: ["09:00", "13:00"], paidFee: 5000, daysAhead: 30,
+      paymentSecret: "must-not-persist"
+    })]
   ]);
   const store = vm.runInNewContext("(" + storeObject + ")", {
     HerboraContracts: contracts,
@@ -147,6 +153,16 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   assert.ok(persistedUser.addresses[0].id);
   assert.equal(Object.hasOwn(persistedUser, "salt"), false);
   assert.equal(Object.hasOwn(persistedUser, "hash"), false);
+
+  const settingsView = store.read("herbora_store_settings", {});
+  assert.equal(settingsView.paidFee, 5000);
+  assert.equal(settingsView.email, "hello@example.com");
+  store.write("herbora_store_settings", settingsView);
+  const persistedSettings = JSON.parse(memory.get("herbora_store_settings"));
+  assert.equal(persistedSettings.consultation.feeMinor, 500000);
+  assert.equal(persistedSettings.delivery.freeDeliveryThresholdMinor, 3000000);
+  assert.equal(persistedSettings.publicContact.email, "hello@example.com");
+  assert.equal(Object.hasOwn(persistedSettings, "paymentSecret"), false);
 });
 
 test("legacy consultation records normalise to Lagos ISO UTC booking DTOs", () => {
@@ -354,4 +370,20 @@ test("legacy browser credentials migrate out of canonical user records", () => {
   assert.equal(credentials.salt, "legacy-salt");
   assert.equal(credentials.hash, "legacy-hash");
   assert.equal(credentials.iterations, 150000);
+});
+test("store settings map legacy naira fields to a public DTO", () => {
+  const dto = contracts.normaliseSettingsDto({
+    storeName: "Herbora", email: "hello@example.com", paidFee: 5000,
+    consultDays: [1, 3, 5], consultTimes: ["13:00", "invalid", "09:00"], daysAhead: 30,
+    paymentSecret: "private", smtpPassword: "private"
+  });
+  assert.equal(dto.consultation.feeMinor, 500000);
+  assert.deepEqual(dto.consultation.days, [1, 3, 5]);
+  assert.deepEqual(dto.consultation.times, ["09:00", "13:00"]);
+  assert.equal(dto.delivery.freeDeliveryThresholdMinor, 3000000);
+  assert.equal(Object.hasOwn(dto, "paymentSecret"), false);
+  assert.equal(Object.hasOwn(dto, "smtpPassword"), false);
+  const view = contracts.settingsViewModel(dto);
+  assert.equal(view.paidFee, 5000);
+  assert.equal(view.storeName, "Herbora");
 });
