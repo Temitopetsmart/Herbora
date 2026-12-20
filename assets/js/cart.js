@@ -207,8 +207,8 @@ const Cart = (() => {
     if (!el) return;
     if (el.dataset.add) add(el.dataset.add);
     else if (el.dataset.qty)
-      change(Number(el.dataset.id), Number(el.dataset.qty));
-    else if (el.dataset.remove) remove(Number(el.dataset.remove));
+      change(el.dataset.id, Number(el.dataset.qty), el.dataset.variantId);
+    else if (el.dataset.remove) remove(el.dataset.remove, el.dataset.variantId);
     else clear();
   });
 
@@ -223,12 +223,15 @@ const Cart = (() => {
   // Used by checkout and payment
   const removeOrdered = (ordered) => {
     const lines = Array.isArray(ordered) ? ordered : [];
-    items = items
-      .map((i) => ({
-        ...i,
-        qty: i.qty - (lines.find((o) => Number(o.id) === i.id)?.qty || 0),
-      }))
-      .filter((i) => i.qty > 0);
+    items = items.map((item) => {
+      const orderedQty = lines.filter((line) => {
+        const productId = String(line.productId ?? line.id ?? "");
+        const product = findProduct(productId);
+        const variant = variantFor(product, line.variantId);
+        return productId === item.productId && String(variant?.id || "") === item.variantId;
+      }).reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
+      return { ...item, qty: item.qty - orderedQty };
+    }).filter((item) => item.qty > 0);
     save();
   };
 
