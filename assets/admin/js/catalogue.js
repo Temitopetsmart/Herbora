@@ -78,11 +78,13 @@
 
   const persistProducts = () => {
     if (!write(PRODUCT_KEY, products)) return false;
+    products = products.map((product) => HerboraContracts.productViewModel(product, categories));
     HERBORA.products = products;
     return true;
   };
   const persistCategories = () => {
     if (!write(CATEGORY_KEY, categories)) return false;
+    categories = categories.map((category) => HerboraContracts.categoryViewModel(category));
     HERBORA.categories = categories;
     return true;
   };
@@ -201,15 +203,16 @@
     get("productDialogTitle").textContent = product ? "Edit product" : "Add a product";
     get("productName").value = product?.name || "";
     get("productCategory").value = product?.category || "";
-    get("productPrice").value = product ? String(product.price) : "";
-    get("productSize").value = product?.size || "";
     const primaryVariant = product?.variants?.[0] || null;
+    get("productPrice").value = product ? String(HerboraContracts.fromMinorUnits(primaryVariant?.priceMinor) ?? product.price) : "";
+    get("productSize").value = primaryVariant?.sizeLabel || product?.size || "";
     get("productStockQty").value = primaryVariant?.stockQty == null ? "" : String(primaryVariant.stockQty);
     get("productLowStockThreshold").value = primaryVariant?.lowStockThreshold == null ? "" : String(primaryVariant.lowStockThreshold);
     get("productImage").value = product?.image || "";
     get("productDescription").value = product?.description || "";
-    get("productInStock").checked = product ? Boolean(product.inStock) : true;
+    get("productInStock").checked = primaryVariant ? Boolean(primaryVariant.isAvailable) : true;
     get("productInStock").disabled = primaryVariant?.stockQty != null;
+    renderAdditionalVariants(product?.variants?.slice(1) || []);
     get("productIsFeatured").checked = Boolean(product?.featured);
     get("productBest").checked = Boolean(product?.best);
     get("productDialog").showModal();
