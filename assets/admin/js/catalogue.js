@@ -164,13 +164,15 @@
     target.innerHTML = filtered.length ? filtered.map((product) => {
       const category = categories.find((item) => item.id === product.category);
       const image = productImage(product);
-      const primaryVariant = product.variants?.[0] || null;
+      const variants = product.variants || [];
+      const availableVariants = variants.filter((variant) => variant.isAvailable && (variant.stockQty == null || variant.stockQty - variant.reservedQty > 0));
+      const primaryVariant = variants[0] || null;
       const stockQty = Number.isSafeInteger(primaryVariant?.stockQty) ? primaryVariant.stockQty : null;
-      const reservedQty = Number.isSafeInteger(primaryVariant?.reservedQty) ? primaryVariant.reservedQty : 0;
-      const sellableQty = stockQty === null ? null : Math.max(0, stockQty - reservedQty);
-      const stockClass = product.inStock ? "catalogue-stock-available" : "catalogue-stock-unavailable";
-      const stockLabel = stockQty === null ? (product.inStock ? "Available" : "Out of stock") : sellableQty + " available";
-      const stockToggle = stockQty === null ? '<button type="button" class="admin-icon-action" data-stock-product="' + escapeHtml(product.id) + '" aria-label="' + (product.inStock ? "Mark out of stock" : "Mark available") + '" title="' + (product.inStock ? "Mark out of stock" : "Mark available") + '"><i class="fa-solid ' + (product.inStock ? "fa-box" : "fa-box-open") + '"></i></button>' : "";
+      const reservedQty = variants.reduce((sum, variant) => sum + (Number(variant.reservedQty) || 0), 0);
+      const sellableQty = stockQty === null ? null : Math.max(0, stockQty - (Number(primaryVariant?.reservedQty) || 0));
+      const stockClass = availableVariants.length ? "catalogue-stock-available" : "catalogue-stock-unavailable";
+      const stockLabel = variants.length > 1 ? availableVariants.length + " of " + variants.length + " pack sizes available" : stockQty === null ? (product.inStock ? "Available" : "Out of stock") : sellableQty + " available";
+      const stockToggle = variants.length === 1 && stockQty === null ? '<button type="button" class="admin-icon-action" data-stock-product="' + escapeHtml(product.id) + '" aria-label="' + (product.inStock ? "Mark out of stock" : "Mark available") + '" title="' + (product.inStock ? "Mark out of stock" : "Mark available") + '"><i class="fa-solid ' + (product.inStock ? "fa-box" : "fa-box-open") + '"></i></button>' : "";
       return `
         <tr>
           <td>
