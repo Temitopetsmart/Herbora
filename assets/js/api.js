@@ -272,10 +272,15 @@
         () => Orders.lookup(reference, phone), "POST", "/orders/track", { reference, phone },
         null, mapOne(HerboraContracts.orderViewModel)
       ),
-      startPayment: (reference, userId, outcome = "paid") => run(
+      startPayment: (reference, userId, outcome = "paid", guestPhone = null) => run(
         () => Orders.pay(reference, userId, outcome),
         "POST", "/orders/" + encodeURIComponent(String(reference)) + "/payment",
-        null, null, mapOne(HerboraContracts.orderViewModel)
+        guestPhone ? { phone: guestPhone } : {}, null, mapOne((value) => value)
+      ),
+      verify: (reference, userId = null, guestPhone = null) => run(
+        () => guestPhone ? Orders.lookup(reference, guestPhone) : Orders.find(reference, userId),
+        "POST", "/orders/" + encodeURIComponent(String(reference)) + "/payment/verify",
+        guestPhone ? { phone: guestPhone } : {}, null, mapOne(HerboraContracts.orderViewModel)
       ),
     },
 
