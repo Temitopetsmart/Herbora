@@ -32,7 +32,7 @@
     return order;
   };
 
-  const renderGuestGate = (message = "Enter the phone number used at checkout to securely look up this guest order.") => {
+  const renderGuestGate = (message = "Enter the phone number used at checkout to verify this guest order.") => {
     page.innerHTML = `
       <div class="summary narrow">
         <p class="eyebrow">GUEST ORDER VERIFICATION</p>
@@ -43,7 +43,7 @@
           <input class="form-control mb-3" id="guestOrderPhone" type="tel" required minlength="7" maxlength="16" pattern="\\+?[0-9 \\-]{7,16}" autocomplete="tel">
           <button class="btn btn-herb w-100" type="submit">Find my order</button>
         </form>
-        <p class="small meta mt-3 mb-0">Keep your order reference private. Verification attempts are expected to be rate-limited by the server.</p>
+        <p class="small meta mt-3 mb-0">Keep your order reference private. The server must rate-limit guest verification attempts.</p>
       </div>`;
   };
 
