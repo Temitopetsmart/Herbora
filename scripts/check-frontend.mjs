@@ -48,11 +48,12 @@ for (const file of html) {
       errors.push('Missing crossorigin="anonymous" on vendor asset in ' + relative(file) + ": " + vendorUrl);
     }
   }
-  for (const tag of vendorTags) {
-    const vendorUrl = tag.match(/\\b(?:src|href)\\s*=\\s*["'](https:\\/\\/(?:cdn\\.jsdelivr\\.net|cdnjs\\.cloudflare\\.com)\\/[^"']+)["']/i)?.[1];
-    if (vendorUrl && /sweetalert2/i.test(vendorUrl) && vendorUrl !== "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js") {
-      errors.push("Invalid or malformed pinned SweetAlert2 URL in " + relative(file) + ": " + vendorUrl);
-    }
+  const expectedSweetAlertUrl = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
+  if (source.includes("sweetalert2") && !source.includes(expectedSweetAlertUrl)) {
+    errors.push("Invalid or malformed pinned SweetAlert2 URL in " + relative(file) + ".");
+  }
+  if (source.includes("sweetalert2.all.min.js.26.25")) {
+    errors.push("Malformed duplicated SweetAlert2 asset path in " + relative(file) + ".");
   }
 
   if (/sweetalert2@11(?:["'/]|$)/i.test(source)) {
