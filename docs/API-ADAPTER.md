@@ -50,6 +50,7 @@ Requests use same-origin credentials, JSON, and the CSRF token from `<meta name=
 | Basket | GET/PUT `/cart`, POST `/cart/items`, PATCH/DELETE `/cart/items/{productId}/{variantId}`, DELETE `/cart/items`, POST `/cart/checkout/complete` |
 | Order quote / create / detail / tracking | POST `/orders/quote`, POST `/orders`, GET `/orders/{reference}`, POST `/orders/track` |
 | Start order payment | POST `/orders/{reference}/payment` |
+| Verify order payment | POST `/orders/{reference}/payment/verify` |
 | Consultation slots / create / detail | GET `/consultations/slots?date=...`, POST `/consultations`, GET `/consultations/{reference}` |
 | Consultation payment / cancellation | POST `/consultations/{reference}/payment`, POST `/consultations/{reference}/cancel` |
 | Product reviews / report | GET `/products/{id}/reviews`, POST `/reviews/{id}/reports` |
@@ -59,6 +60,16 @@ Requests use same-origin credentials, JSON, and the CSRF token from `<meta name=
 | Admin customers / settings | GET `/admin/customers`, GET/PUT `/admin/settings` |
 
 These paths define the frontend integration contract only. No PHP route or database table is claimed to exist yet. The server must enforce authentication, permissions, validation, pricing, stock, payment and booking rules independently.
+
+### Order and payment contract
+
+- `POST /orders/quote` recalculates line prices, variant availability, delivery fees and totals from server data. Client-supplied totals are never trusted.
+- `POST /orders` accepts an opaque `clientRequestId` for idempotency, contact details, fulfilment details and product/variant quantities. The server revalidates the request and creates the order and stock reservations in one database transaction.
+- Unpaid orders expire after 30 minutes. Expiry is server-enforced and releases reserved stock. Repeated create/payment requests must not reserve stock twice.
+- `POST /orders/{reference}/payment` creates or reuses a hosted payment session. In HTTP mode, the response may include `checkoutUrl`; the frontend only redirects to an HTTPS Paystack or Flutterwave checkout host. It never sends a client-selected `paid` outcome.
+- The provider return page calls `POST /orders/{reference}/payment/verify`. The server independently verifies the transaction with the provider and matches the provider reference, order amount and currency. A signed webhook remains the authoritative asynchronous confirmation path; both paths must be idempotent.
+- Guest order lookup uses `POST /orders/track` with the unpredictable order reference and checkout phone. The server must rate-limit attempts and apply the agreed verification policy. Do not expose guest order details from a reference-only request.
+- Payment states include `pending`, `processing`, `paid`, `failed` and `expired`. Only a verified server response may transition an HTTP order to `paid`.
 
 ## Async page bootstrap
 
