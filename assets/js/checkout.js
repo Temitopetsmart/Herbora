@@ -173,7 +173,13 @@
       location.href = `order.html?ref=${encodeURIComponent(order.ref)}`;
     } catch (error) {
       if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Continue to payment"; }
-      Swal.fire({ icon: "error", title: "Unable to create your order", text: error.message || "Please review your basket and try again.", confirmButtonColor: "#153D2C" });
+      const existingRef = error.orderRef || error.details?.orderRef;
+      if (existingRef) {
+        const result = await Swal.fire({ icon: "warning", title: "Unpaid order found", text: error.message || "You already have an unpaid order.", showCancelButton: true, confirmButtonText: "Continue payment", confirmButtonColor: "#153D2C" });
+        if (result.isConfirmed) location.href = "order.html?ref=" + encodeURIComponent(existingRef);
+      } else {
+        Swal.fire({ icon: "error", title: "Unable to create your order", text: error.message || "Please review your basket and try again.", confirmButtonColor: "#153D2C" });
+      }
     }
   });
 
