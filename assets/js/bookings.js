@@ -43,99 +43,113 @@ const Bookings = (() => {
     const records = Store.read(KEY, []);
     return Array.isArray(records) ? records.filter((booking) => booking && typeof booking === "object") : [];
   };
-  const saveOne = (b) =>
-    Store.write(KEY, [...all().filter((x) => x.ref !== b.ref), b]);
-  const today = () =>
-    new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(
-      new Date(),
-    );
+  const saveOne = (booking) => {
+    const ref = booking.ref || booking.publicRef;
+    Store.write(KEY, [...all().filter((item) => item.ref !== ref), booking]);
+  };
+  const today = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos" }).format(new Date());
 
   const openDay = (date) => {
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
     const parsed = new Date(date + "T00:00:00Z");
     if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return false;
     const ahead = (Date.parse(date) - Date.parse(today())) / 86400000;
-    return (
-      ahead >= 0 &&
-      ahead <= Consult.daysAhead &&
-      Consult.days.includes(new Date(date).getUTCDay())
-    );
+    return ahead >= 0 && ahead <= Consult.daysAhead && Consult.days.includes(new Date(date).getUTCDay());
   };
 
   const available = (date, time, ownRef) =>
     openDay(date) &&
     Consult.times.includes(time) &&
-    Date.parse(`${date}T${time}:00+01:00`) > Date.now() &&
-    !all().some(
-      (b) =>
-        b.ref !== ownRef &&
-        b.date === date &&
-        b.time === time &&
-        (b.status === "Confirmed" ||
-          (b.status === "Awaiting payment" && Date.now() < b.holdUntil)),
-    );
+    Date.parse(date + "T" + time + ":00+01:00") > Date.now() &&
+    !all().some((booking) => {
+      const status = booking.statusCode || HerboraContracts.normaliseConsultationStatus(booking.status);
+      return booking.ref !== ownRef && booking.date === date && booking.time === time &&
+        (status === "confirmed" || (status === "held" && Date.now() < booking.holdUntil));
+    });
 
   const find = (ref, userId) =>
-    all().find((b) => b.ref === ref && b.userId === userId) || null;
+    all().find((booking) => booking.ref === ref && booking.userId === String(userId)) || null;
   const forUser = (userId) =>
-    all()
-      .filter((b) => b.userId === userId)
-      .reverse();
+    all().filter((booking) => booking.userId === String(userId))
+      .sort((a, b) => Date.parse(b.createdAt || b.created || 0) - Date.parse(a.createdAt || a.created || 0));
 
   const create = (userId, { type, date, time, name, phone, reason }) => {
     const cleanName = String(name || "").trim().replace(/\s+/g, " ");
     const cleanPhone = String(phone || "").trim();
     const cleanReason = String(reason || "").trim();
-    if (!userId || !Consult.types[type] || !available(date, time)) return null;
+    const startsAt = HerboraContracts.lagosDateTimeToIso(date, time);
+    if (!userId || !Consult.types[type] || !startsAt || !available(date, time)) return null;
     if (cleanName.length < 2 || cleanName.length > 60 || !/^\+?[0-9\s-]{7,16}$/.test(cleanPhone) || cleanReason.length < 5 || cleanReason.length > 300) return null;
-    // Starting a new booking releases this customer's unpaid one
-    forUser(userId)
-      .filter((b) => b.status === "Awaiting payment")
-      .forEach((b) =>
-        saveOne({ ...b, status: "Cancelled", paymentStatus: "cancelled" }),
-      );
+
+    const now = new Date().toISOString();
+    forUser(userId).filter((booking) => booking.statusCode === "held").forEach((booking) =>
+      saveOne({ ...booking, status: "Cancelled", statusCode: "cancelled", holdExpiresAt: null, holdUntil: 0, updatedAt: now, updated: now })
+    );
+
+    const currentUser = Auth.user();
     const { fee, minutes } = Consult.types[type];
+    const feeMinor = HerboraContracts.toMinorUnits(fee) ?? 0;
+    const paymentStatus = fee ? "pending" : "not_required";
     const booking = {
-      ref: `HC-${Date.now().toString(36)}-${crypto.randomUUID().slice(0, 4)}`.toUpperCase(),
-      userId,
+      id: crypto.randomUUID(),
+      publicRef: "BC-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase(),
+      userId: String(userId),
       type,
-      date,
-      time,
-      minutes,
-      fee,
-      name: cleanName,
-      phone: cleanPhone,
+      startsAt,
+      timeZone: "Africa/Lagos",
+      durationMinutes: minutes,
+      feeMinor,
+      status: fee ? "held" : "confirmed",
+      paymentStatus,
+      payment: { provider: null, providerReference: null, amountMinor: feeMinor, currency: "NGN", status: paymentStatus, paidAt: null },
+      holdExpiresAt: fee ? new Date(Date.now() + Consult.holdMinutes * 60000).toISOString() : null,
+      contact: { name: cleanName, email: currentUser?.email || null, phone: cleanPhone },
       reason: cleanReason,
-      status: fee ? "Awaiting payment" : "Confirmed",
-      paymentStatus: fee ? "pending" : "not required",
-      holdUntil: Date.now() + Consult.holdMinutes * 60000,
+      createdAt: now,
+      updatedAt: now,
+      createdBy: String(userId),
+      updatedBy: null
     };
+    const view = HerboraContracts.bookingViewModel(booking);
+    saveOne(view);
+    return view;
+  };
+
+  const pay = (ref, userId, outcome) => {
+    const booking = find(ref, userId);
+    if (!booking || booking.statusCode !== "held" || !["paid", "failed", "cancelled"].includes(outcome)) return booking;
+    const now = new Date().toISOString();
+    if (outcome === "paid" && available(booking.date, booking.time, booking.ref)) {
+      booking.statusCode = "confirmed";
+      booking.status = "Confirmed";
+      booking.paymentStatus = "paid";
+      booking.payment = { ...booking.payment, status: "paid", paidAt: now };
+    } else {
+      booking.statusCode = "cancelled";
+      booking.status = "Cancelled";
+      booking.paymentStatus = "failed";
+      booking.payment = { ...booking.payment, status: "failed", paidAt: null };
+    }
+    booking.holdExpiresAt = null;
+    booking.holdUntil = 0;
+    booking.updatedAt = now;
+    booking.updated = now;
     saveOne(booking);
     return booking;
   };
 
-  const pay = (ref, userId, outcome) => {
-    const b = find(ref, userId);
-    if (!b || b.status !== "Awaiting payment" || !["paid", "failed", "cancelled"].includes(outcome)) return b;
-    if (outcome === "paid") {
-      const free = available(b.date, b.time, b.ref);
-      Object.assign(
-        b,
-        free
-          ? { status: "Confirmed", paymentStatus: "paid" }
-          : { status: "Cancelled", paymentStatus: "failed" },
-      );
-    } else {
-      b.paymentStatus = outcome;
-      if (outcome === "cancelled") b.status = "Cancelled";
-    }
-    saveOne(b);
-    return b;
-  };
-
   const cancel = (ref, userId) => {
-    const b = find(ref, userId);
-    if (b) saveOne({ ...b, status: "Cancelled" });
+    const booking = find(ref, userId);
+    if (!booking) return null;
+    const now = new Date().toISOString();
+    booking.statusCode = "cancelled";
+    booking.status = "Cancelled";
+    booking.holdExpiresAt = null;
+    booking.holdUntil = 0;
+    booking.updatedAt = now;
+    booking.updated = now;
+    saveOne(booking);
+    return booking;
   };
 
   return { today, openDay, available, create, pay, cancel, find, forUser };
