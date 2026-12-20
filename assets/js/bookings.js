@@ -11,31 +11,21 @@ const Consult = {
   },
 };
 
-/* Phase 5 admin preview settings override the demo consultation defaults. */
+/* Local preview settings are read through the shared settings view model. */
 (() => {
   try {
-    const saved = JSON.parse(localStorage.getItem("herbora_store_settings"));
+    const saved = Store.read("herbora_store_settings", {});
     if (!saved || typeof saved !== "object") return;
-    if (Array.isArray(saved.consultDays)) {
-      const days = [...new Set(saved.consultDays.map(Number).filter(day => Number.isInteger(day) && day >= 0 && day <= 6))];
-      if (days.length) Consult.days = days;
-    }
-    if (Array.isArray(saved.consultTimes)) {
-      const times = [...new Set(saved.consultTimes.filter(time => typeof time === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(time)))].sort();
-      if (times.length) Consult.times = times;
-    }
-    if (Number.isFinite(Number(saved.daysAhead)) && Number(saved.daysAhead) >= 1 && Number(saved.daysAhead) <= 90) {
-      Consult.daysAhead = Number(saved.daysAhead);
-    }
-    if (Number.isFinite(Number(saved.paidFee)) && Number(saved.paidFee) >= 0) {
-      Consult.types.paid.fee = Number(saved.paidFee);
-    }
+    if (Array.isArray(saved.consultDays) && saved.consultDays.length) Consult.days = saved.consultDays;
+    if (Array.isArray(saved.consultTimes) && saved.consultTimes.length) Consult.times = saved.consultTimes;
+    if (Number.isFinite(Number(saved.daysAhead)) && Number(saved.daysAhead) >= 1 && Number(saved.daysAhead) <= 90) Consult.daysAhead = Number(saved.daysAhead);
+    if (Number.isFinite(Number(saved.paidFee)) && Number(saved.paidFee) >= 0) Consult.types.paid.fee = Number(saved.paidFee);
     const whatsapp = String(saved.whatsapp || "").replace(/\D/g, "");
     if (/^\d{10,15}$/.test(whatsapp)) Consult.whatsapp = whatsapp;
   } catch (error) {
     console.warn("Herbora consultation settings could not be loaded.", error);
   }
-})();
+})();;
 
 const Bookings = (() => {
   const KEY = "herbora_bookings";

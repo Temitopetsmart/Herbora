@@ -225,24 +225,14 @@ HERBORA.productReviews = {
 })();
 
 
-/* Store profile overrides from the Phase 5 browser settings preview. */
+/* Store profile overrides from the local settings driver. */
 (() => {
   try {
     const saved = JSON.parse(localStorage.getItem("herbora_store_settings"));
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-    const fields = {
-      storeName: "name",
-      email: "email",
-      phone: "phone",
-      whatsapp: "whatsapp",
-      address: "address",
-    };
-    Object.entries(fields).forEach(([source, target]) => {
-      if (typeof saved[source] === "string" && saved[source].trim()) {
-        HERBORA.config[target] = saved[source].trim();
-      }
-    });
+    const settings = HerboraContracts.settingsViewModel(saved);
+    Object.assign(HERBORA.config, settings, { name: settings.storeName });
   } catch (error) {
     console.warn("Herbora store settings could not be loaded.", error);
   }
-})();
+})();;
