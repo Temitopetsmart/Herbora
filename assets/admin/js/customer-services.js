@@ -102,7 +102,7 @@
     if(next==="Completed"&&(current.status!=="Confirmed"||!Number.isFinite(apptTime(current))||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
     if(next==="Cancelled"&&["Cancelled","Completed"].includes(current.status))return toast("This booking is already closed.");
     const now=new Date().toISOString(),statusCode=HerboraContracts.normaliseConsultationStatus(next);
-    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,updatedAt:now,updated:now,updatedBy:null}:x))){
+    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,holdExpiresAt:statusCode==="cancelled"?null:x.holdExpiresAt,holdUntil:statusCode==="cancelled"?0:x.holdUntil,updatedAt:now,updated:now,updatedBy:null}:x))){
       close("bookingDialog");renderBookings();toast(next==="Completed"?"Consultation marked as completed.":"Booking cancelled. Payment status was not changed.");
     }
   }

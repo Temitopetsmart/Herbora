@@ -84,12 +84,19 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   const authSource = fs.readFileSync(path.join(root, "assets/js/auth.js"), "utf8");
   const storeObject = authSource.match(/const Store = (\{[\s\S]*?\n\});/)?.[1];
   assert.ok(storeObject, "Store adapter should exist");
-  const memory = new Map([["herbora_orders", JSON.stringify([{
-    ref: "HB-LEGACY-REF", userId: "customer-1", created: "2026-12-20T12:00:00+01:00",
-    method: "delivery", items: [{ id: 7, name: "Product", size: "500 ml", price: 4500, qty: 2 }],
-    subtotal: 9000, fee: 2500, total: 11500, status: "Awaiting payment", paymentStatus: "pending",
-    tracking: { currentLocation: "Igbesa", events: [{ status: "Order placed", note: "Created", timestamp: "2026-12-20T12:00:00+01:00" }] }
-  }])]]);
+  const memory = new Map([
+    ["herbora_orders", JSON.stringify([{
+      ref: "HB-LEGACY-REF", userId: "customer-1", created: "2026-12-20T12:00:00+01:00",
+      method: "delivery", items: [{ id: 7, name: "Product", size: "500 ml", price: 4500, qty: 2 }],
+      subtotal: 9000, fee: 2500, total: 11500, status: "Awaiting payment", paymentStatus: "pending",
+      tracking: { currentLocation: "Igbesa", events: [{ status: "Order placed", note: "Created", timestamp: "2026-12-20T12:00:00+01:00" }] }
+    }])],
+    ["herbora_bookings", JSON.stringify([{
+      ref: "HC-LEGACY-REF", userId: "customer-1", type: "paid", date: "2026-12-21", time: "09:00",
+      minutes: 30, fee: 5000, name: "Customer Name", phone: "+2348012345678", reason: "Consultation",
+      status: "Awaiting payment", paymentStatus: "pending", holdUntil: Date.parse("2026-12-20T12:10:00.000Z")
+    }])]
+  ]);
   const store = vm.runInNewContext("(" + storeObject + ")", {
     HerboraContracts: contracts,
     localStorage: {
@@ -109,6 +116,18 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   assert.equal(persisted.trackingEvents[0].status, "order_placed");
   assert.equal(persisted.trackingCurrentLocation, "Igbesa");
   assert.equal(Object.hasOwn(persisted, "status"), false);
+
+  const bookingView = store.read("herbora_bookings", []);
+  assert.equal(bookingView[0].date, "2026-12-21");
+  assert.equal(bookingView[0].time, "09:00");
+  assert.equal(bookingView[0].fee, 5000);
+  store.write("herbora_bookings", bookingView);
+  const persistedBooking = JSON.parse(memory.get("herbora_bookings"))[0];
+  assert.equal(persistedBooking.status, "held");
+  assert.equal(persistedBooking.feeMinor, 500000);
+  assert.equal(persistedBooking.startsAt, "2026-12-21T08:00:00.000Z");
+  assert.equal(persistedBooking.holdExpiresAt, "2026-12-20T12:10:00.000Z");
+  assert.equal(Object.hasOwn(persistedBooking, "date"), false);
 });
 
 test("legacy consultation records normalise to Lagos ISO UTC booking DTOs", () => {
