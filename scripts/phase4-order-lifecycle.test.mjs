@@ -28,10 +28,11 @@ test("guest order creation reserves stock and successful preview payment commits
       write: async (key, value) => { records.set(key, structuredClone(value)); return value; }
     },
     Date,
+    structuredClone,
     console
   };
-  vm.runInNewContext(read("assets/js/orders.js"), context);
-  const orders = context.Orders;
+  vm.runInNewContext(read("assets/js/orders.js") + "\\nglobalThis.__Orders = Orders;", context);
+  const orders = context.__Orders;
   const details = {
     lines: [{ productId: "p-1", variantId: "v-1", qty: 2 }],
     method: "pickup", address: null, payWith: "Card", clientRequestId: "client-request-1",
@@ -71,10 +72,11 @@ test("expired unpaid guest orders release reserved stock and cannot be paid", as
       write: async (key, value) => { records.set(key, structuredClone(value)); return value; }
     },
     Date,
+    structuredClone,
     console
   };
-  vm.runInNewContext(read("assets/js/orders.js"), context);
-  const order = await context.Orders.place(null, {
+  vm.runInNewContext(read("assets/js/orders.js") + "\\nglobalThis.__Orders = Orders;", context);
+  const order = await context.__Orders.place(null, {
     lines: [{ productId: "p-1", variantId: "v-1", qty: 1 }],
     method: "pickup", address: null, payWith: "Card", clientRequestId: "guest-expiry",
     contact: { name: "Guest Customer", phone: "+2348012345678", email: "guest@example.com" }
@@ -82,11 +84,11 @@ test("expired unpaid guest orders release reserved stock and cannot be paid", as
   const saved = records.get("herbora_orders").map(item => item.ref === order.ref
     ? { ...item, expiresAt: new Date(Date.now() - 1000).toISOString() } : item);
   records.set("herbora_orders", saved);
-  const expired = await context.Orders.find(order.ref, null);
+  const expired = await context.__Orders.find(order.ref, null);
   assert.equal(expired.paymentStatus, "expired");
   assert.equal(expired.orderStatus, "expired");
   assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 0);
-  const paymentAttempt = await context.Orders.pay(order.ref, null, "paid");
+  const paymentAttempt = await context.__Orders.pay(order.ref, null, "paid");
   assert.equal(paymentAttempt.paymentStatus, "expired");
 });
 
