@@ -292,7 +292,7 @@
       name,
       slug,
       icon:String(record.icon??""),
-      imageUrl:record.imageUrl??record.image??null,
+      imageUrl:record.image!=null&&String(record.image)!==String(record.imageUrl??"")?String(record.image):record.imageUrl??record.image??null,
       sortOrder:Number.isSafeInteger(Number(record.sortOrder))?Number(record.sortOrder):0,
       status:record.status==="archived"?"archived":"active",
       createdAt:toIsoUtc(record.createdAt),
@@ -345,11 +345,14 @@
         }
       }
     }
-    const images=Array.isArray(record.images)?record.images.filter(Boolean).map((image,index)=>typeof image==="string"?{
+    let images=Array.isArray(record.images)?record.images.filter(Boolean).map((image,index)=>typeof image==="string"?{
       url:image,alt:name,sortOrder:index
     }:{
       url:String(image.url??""),alt:String(image.alt??name),sortOrder:Number.isSafeInteger(Number(image.sortOrder))?Number(image.sortOrder):index
     }):record.image?[{url:String(record.image),alt:name,sortOrder:0}]:[];
+    if(Object.prototype.hasOwnProperty.call(record,"image")&&String(record.image??"")!==String(images[0]?.url??"")){
+      images=record.image?[{url:String(record.image),alt:name,sortOrder:0},...images.slice(1)]:[];
+    }
     return {
       id,
       slug:String(record.slug??""),
@@ -358,7 +361,7 @@
       categoryId:String(record.categoryId??record.category??""),
       status:record.status==="archived"?"archived":"active",
       featured:Boolean(record.featured),
-      bestSeller:Boolean(record.bestSeller??record.best),
+      bestSeller:Object.prototype.hasOwnProperty.call(record,"best")&&Boolean(record.best)!==Boolean(record.bestSeller)?Boolean(record.best):Boolean(record.bestSeller??record.best),
       tone:String(record.tone??""),
       images,
       variants,
