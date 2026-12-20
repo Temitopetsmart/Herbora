@@ -46,7 +46,7 @@ test("account and consultation phone patterns accept ordinary Nigerian phone for
     assert.ok(read(file).includes(expectedSource), file + " should use the corrected HTML pattern");
   }
 
-  const phonePattern = new RegExp("\\\\+?[0-9 \\\\-]{7,16}", "v");
+  const phonePattern = new RegExp("\\+?[0-9 \\-]{7,16}", "v");
   assert.equal(phonePattern.test("08012345678"), true);
   assert.equal(phonePattern.test("+234 801 234 5678"), true);
   assert.equal(phonePattern.test("not-a-phone"), false);
