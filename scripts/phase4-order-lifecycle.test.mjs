@@ -152,3 +152,35 @@ test("guest cancellation requests preserve payment state and await store review"
   assert.equal(requested.paymentStatus, "pending");
   assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 1);
 });
+
+test("HTTP order quote converts canonical minor units into checkout display values", async () => {
+  const calls = [];
+  const context = {
+    window: { HERBORA_API_CONFIG: { driver: "http", baseUrl: "/api" }, dispatchEvent() {} },
+    document: { querySelector: () => null },
+    URLSearchParams,
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: {
+          items: [{ productId: "p-1", variantId: "v-1", name: "Herbal Blend", variantLabel: "250 ml", qty: 2, unitPriceMinor: 250000 }],
+          subtotalMinor: 500000, deliveryFeeMinor: 50000, totalMinor: 550000, currency: "NGN"
+        } })
+      };
+    },
+    HerboraContracts: {
+      fromMinorUnits: value => value == null ? null : Number(value) / 100,
+      toMinorUnits: value => value == null ? null : Math.round(Number(value) * 100)
+    },
+    CustomEvent: class CustomEvent { constructor(type, options) { this.type = type; this.detail = options?.detail; } }
+  };
+  vm.runInNewContext(read("assets/js/api.js"), context);
+  const quote = await context.window.HerboraApi.orders.quote([{ productId: "p-1", variantId: "v-1", qty: 2 }], "delivery", "Ogun");
+  assert.equal(calls[0].url, "/api/orders/quote");
+  assert.equal(quote.items[0].price, 2500);
+  assert.equal(quote.subtotal, 5000);
+  assert.equal(quote.fee, 500);
+  assert.equal(quote.total, 5500);
+});
