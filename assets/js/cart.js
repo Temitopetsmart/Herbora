@@ -64,26 +64,28 @@ const Cart = (() => {
     }
   };
 
-  const add = (id, qty = 1) => {
+  const add = (id, qty = 1, variantId = null) => {
     const product = findProduct(id);
+    const variant = variantFor(product, variantId);
     const amount = Number(qty);
-    if (!product || !product.inStock) return false;
-    if (!Number.isInteger(amount) || amount < 1) return false;
-    const line = items.find((i) => i.id === product.id);
+    const limit = Math.min(MAX, availableQty(variant));
+    if (!product || !variant || limit < 1 || !Number.isInteger(amount) || amount < 1) return false;
+    const productId = String(product.id);
+    const line = items.find((item) => item.productId === productId && item.variantId === String(variant.id));
     const current = line ? line.qty : 0;
-    if (current >= MAX) {
-      Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: `Maximum ${MAX} per product`, showConfirmButton: false, timer: 1800 });
+    if (current >= limit) {
+      Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: "Only " + limit + " available", showConfirmButton: false, timer: 1800 });
       return false;
     }
-    const nextQty = Math.min(current + amount, MAX);
+    const nextQty = Math.min(current + amount, limit);
     if (line) line.qty = nextQty;
-    else items.push({ id: product.id, qty: nextQty });
+    else items.push({ id: productId, productId, variantId: String(variant.id), qty: nextQty });
     if (!save()) return false;
     Swal.fire({
       toast: true,
       position: "bottom-end",
       icon: "success",
-      text: nextQty < current + amount ? `Added ${product.name} (maximum ${MAX} per product)` : `${product.name} added`,
+      text: nextQty < current + amount ? "Added " + product.name + " (maximum " + limit + ")" : product.name + " added",
       showConfirmButton: false,
       timer: 1800,
     });
