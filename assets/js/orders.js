@@ -158,7 +158,7 @@ const Orders = (() => {
   const requestCancellation = async (ref, userId, reason = "", guestPhone = null) => {
     const order = guestPhone ? await lookup(ref, guestPhone) : await find(ref, userId);
     if (!order) throw new Error("We could not verify this order.");
-    if (["delivered", "collected", "dispatched", "out_for_delivery", "cancelled", "expired"].includes(order.orderStatus)) {
+    if (["delivered", "collected", "cancelled", "expired"].includes(order.orderStatus)) {
       throw new Error("This order is no longer eligible for a cancellation request.");
     }
     if (order.orderStatus === "cancellation_requested") return order;
