@@ -75,25 +75,32 @@ const Auth = (() => {
 
   const mergeCart = (id) => {
     const guest = Store.read("herbora_cart", []);
-    const own = Store.read(`herbora_cart_${id}`, []);
-    const guestLines = Array.isArray(guest) ? guest : [];
-    const ownLines = Array.isArray(own) ? own : [];
+    const own = Store.read("herbora_cart_" + id, []);
+    const normaliseLine = (line) => {
+      if (!line || !Number.isInteger(Number(line.qty)) || Number(line.qty) < 1) return null;
+      const productId = String(line.productId ?? line.id ?? "").trim();
+      const product = findProduct(productId);
+      const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.[0];
+      if (!product || !variant || !variant.isAvailable) return null;
+      return { productId, variantId: String(variant.id), qty: Math.min(20, Number(line.qty)) };
+    };
+    const guestLines = Array.isArray(guest) ? guest.map(normaliseLine).filter(Boolean) : [];
+    const ownLines = Array.isArray(own) ? own.map(normaliseLine).filter(Boolean) : [];
     guestLines.forEach((line) => {
-      if (!line || !Number.isInteger(line.qty) || line.qty < 1) return;
-      const existing = ownLines.find((item) => item && String(item.id) === String(line.id));
-      if (existing) existing.qty = Math.max(Number(existing.qty) || 1, line.qty);
-      else ownLines.push({ id: line.id, qty: Math.min(line.qty, 20) });
+      const existing = ownLines.find((item) => item.productId === line.productId && item.variantId === line.variantId);
+      if (existing) existing.qty = Math.max(existing.qty, line.qty);
+      else ownLines.push(line);
     });
-    Store.write(`herbora_cart_${id}`, ownLines);
+    Store.write("herbora_cart_" + id, ownLines);
     localStorage.removeItem("herbora_cart");
 
-    const saved = Store.read(`herbora_wishlist_${id}`, []);
+    const saved = Store.read("herbora_wishlist_" + id, []);
     const guestWishes = Store.read("herbora_wishlist", []);
     const wishes = [...new Set([
       ...(Array.isArray(saved) ? saved : []),
       ...(Array.isArray(guestWishes) ? guestWishes : []),
-    ])];
-    Store.write(`herbora_wishlist_${id}`, wishes);
+    ].map((productId) => String(productId).trim()).filter(Boolean))];
+    Store.write("herbora_wishlist_" + id, wishes);
     localStorage.removeItem("herbora_wishlist");
   };
 

@@ -50,9 +50,9 @@ const Wishlist = (() => {
     Auth.user() ? "herbora_wishlist_" + Auth.user().id : "herbora_wishlist";
   const ids = () => {
     const saved = Store.read(key(), []);
-    return Array.isArray(saved) ? [...new Set(saved.map(Number).filter(Number.isSafeInteger))] : [];
+    return Array.isArray(saved) ? [...new Set(saved.map((id) => String(id).trim()).filter(Boolean))] : [];
   };
-  const has = (id) => ids().includes(id);
+  const has = (id) => ids().includes(String(id));
 
   const button = (id) =>
     '<button type="button" class="heart ' + (has(id) ? "on" : "") +
@@ -73,7 +73,7 @@ const Wishlist = (() => {
   document.addEventListener("click", (event) => {
     const heart = event.target.closest("[data-wish]");
     if (!heart) return;
-    const id = Number(heart.dataset.wish);
+    const id = String(heart.dataset.wish);
     try {
       Store.write(key(), has(id) ? ids().filter((item) => item !== id) : [...ids(), id]);
     } catch (error) {
