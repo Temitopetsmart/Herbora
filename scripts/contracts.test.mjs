@@ -142,8 +142,8 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   assert.equal(Object.hasOwn(userView[0], "hash"), false);
   store.write("herbora_users", userView);
   const persistedUser = JSON.parse(memory.get("herbora_users"))[0];
-  assert.equal(persistedUser.addresses[0].addressLine1, "12 Demo Street");
-  assert.equal(persistedUser.addresses[0].city, "Igbesa");
+  assert.equal(persistedUser.addresses[0].street, "12 Demo Street");
+  assert.equal(persistedUser.addresses[0].area, "Igbesa");
   assert.ok(persistedUser.addresses[0].id);
   assert.equal(Object.hasOwn(persistedUser, "salt"), false);
   assert.equal(Object.hasOwn(persistedUser, "hash"), false);
@@ -327,8 +327,8 @@ test("user and address DTOs exclude demo credentials and assign stable address I
   });
   assert.equal(dto.email, "customer@example.com");
   assert.equal(dto.addresses[0].id, "addr_user-1_1");
-  assert.equal(dto.addresses[0].addressLine1, "12 Demo Street");
-  assert.equal(dto.addresses[0].city, "Igbesa");
+  assert.equal(dto.addresses[0].street, "12 Demo Street");
+  assert.equal(dto.addresses[0].area, "Igbesa");
   assert.equal(Object.hasOwn(dto, "salt"), false);
   assert.equal(Object.hasOwn(dto, "hash"), false);
   const view = contracts.userViewModel(dto);

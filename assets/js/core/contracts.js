@@ -384,11 +384,12 @@
       label:String(record.label??(index===0?"Home":"Address "+(index+1))),
       recipientName:String(record.recipientName??userName??""),
       phone:String(record.phone??userPhone??""),
-      addressLine1:String(record.street??record.addressLine1??""),
-      addressLine2:String(record.addressLine2??""),
-      city:String(record.area??record.city??""),
-      lga:String(record.lga??""),
+      countryCode:String(record.countryCode??"NG"),
       state:String(record.state??""),
+      lga:String(record.lga??""),
+      area:String(record.area??record.city??""),
+      street:String(record.street??record.addressLine1??""),
+      deliveryInstructions:String(record.deliveryInstructions??record.addressLine2??""),
       postalCode:String(record.postalCode??""),
       isDefault:Boolean(record.isDefault??index===0),
       createdAt,
@@ -399,7 +400,7 @@
   };
   const addressViewModel = value => {
     const dto=normaliseAddressDto(value,value?.createdBy,0,"","",null);
-    return {...dto,street:dto.addressLine1,area:dto.city};
+    return {...dto,addressLine1:dto.street,addressLine2:dto.deliveryInstructions,city:dto.area};
   };
   const normaliseUserDto = value => {
     const record=value&&typeof value==="object"?value:{};
@@ -420,7 +421,7 @@
   };
   const userViewModel = value => {
     const dto=normaliseUserDto(value);
-    return {...dto,addresses:dto.addresses.map(address=>({...address,street:address.addressLine1,area:address.city}))};
+    return {...dto,addresses:dto.addresses.map(address=>({...address,addressLine1:address.street,addressLine2:address.deliveryInstructions,city:address.area}))};
   };
 
   window.HerboraContracts=Object.freeze({
