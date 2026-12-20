@@ -104,7 +104,7 @@ test("customer and catalogue HTML sinks escape dynamic values", () => {
   assert.ok(product.includes('<img src="${esc(image.src)}"'));
   assert.ok(product.includes('src="${esc(gallery[0].src)}"'));
   assert.ok(shop.includes('<option value="${esc(c.id)}">${esc(c.name)}</option>'));
-  assert.ok(reviews.includes('data-report="'+esc(review.id)+'"'));
+  assert.ok(reviews.includes("data-report=\"'+esc(review.id)+'\""));
 });
 
 test("sample reviews remain visible but do not affect verified customer ratings", () => {
