@@ -54,8 +54,8 @@ const Orders = (() => {
   const place = async (userId, { lines, method, address, contact, payWith, clientRequestId }) => {
     if (!Array.isArray(lines) || !lines.length) throw new Error("Your basket is empty.");
     if (!["delivery", "pickup"].includes(method)) throw new Error("Choose a valid fulfilment method.");
-    if (!contact || String(contact.name || "").trim().length < 2 || !/^\+?[0-9\s-]{7,16}$/.test(String(contact.phone || "").trim())) {
-      throw new Error("Enter a valid customer name and phone number.");
+    if (!contact || String(contact.name || "").trim().length < 2 || !/^\+?[0-9\s-]{7,16}$/.test(String(contact.phone || "").trim()) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(contact.email || "").trim())) {
+      throw new Error("Enter a valid customer name, phone number and email address.");
     }
     if (method === "delivery" && (!address || !Delivery.states.includes(address.state) || !String(address.area || "").trim() || !String(address.street || "").trim())) {
       throw new Error("Enter a complete delivery address.");
@@ -123,12 +123,23 @@ const Orders = (() => {
     return order;
   };
 
-  const forUser = async (userId) => (await all())
-    .filter((order) => order.userId === userId)
+  const expireIfNeeded = async (order) => {
+    if (!order || !["pending", "processing"].includes(order.paymentStatus) || Date.parse(order.expiresAt || "") > Date.now()) return order;
+    order.paymentStatus = "expired";
+    order.orderStatus = "expired";
+    order.status = "Expired";
+    order.updated = new Date().toISOString();
+    order.updatedAt = order.updated;
+    order.trackingEvents = [...(order.trackingEvents || []), { status: "expired", note: "The unpaid order expired. Reserved stock was released.", location: null, occurredAt: order.updated, actorId: null }];
+    const records = await all();
+    await HerboraApi.write(KEY, records.map((item) => item.ref === order.ref ? order : item));
+    await releaseStock(order, false);
+    return order;
+  };
+  const forUser = async (userId) => (await Promise.all((await all()).filter((order) => order.userId === userId).map(expireIfNeeded)))
     .sort((a, b) => new Date(b.created) - new Date(a.created));
 
-  const find = async (ref, userId) =>
-    (await all()).find((order) => order.ref === ref && order.userId === userId) || null;
+  const find = async (ref, userId) => expireIfNeeded((await all()).find((order) => order.ref === ref && order.userId === userId) || null);
 
   const normalisePhone = (value) => String(value || "").replace(/\D/g, "");
   const lookup = async (ref, phone) => {
@@ -136,28 +147,16 @@ const Orders = (() => {
     const requestedPhone = normalisePhone(phone);
     if (!requestedRef || requestedPhone.length < 7) return null;
 
-    return (await all()).find((order) => {
+    return expireIfNeeded((await all()).find((order) => {
       const savedPhone = normalisePhone(order.contact?.phone);
-      return order.ref === requestedRef &&
-        savedPhone.length >= 7 &&
+      return order.ref === requestedRef && savedPhone.length >= 7 &&
         (savedPhone === requestedPhone || savedPhone.slice(-10) === requestedPhone.slice(-10));
-    }) || null;
+    }) || null);
   };
 
   const pay = async (ref, userId, outcome) => {
     const order = await find(ref, userId);
     if (!order || order.paymentStatus === "paid" || ["Cancelled", "Expired"].includes(order.status)) return order;
-    if (Date.parse(order.expiresAt || "") <= Date.now()) {
-      order.paymentStatus = "expired";
-      order.orderStatus = "expired";
-      order.status = "Expired";
-      order.updated = new Date().toISOString();
-      order.updatedAt = order.updated;
-      order.trackingEvents = [...(order.trackingEvents || []), { status: "expired", note: "The unpaid order expired. Reserved stock was released.", location: null, occurredAt: order.updated, actorId: null }];
-      await HerboraApi.write(KEY, (await all()).map((item) => item.ref === ref ? order : item));
-      await releaseStock(order, false);
-      return order;
-    }
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
     order.paymentStatus = outcome;
@@ -194,5 +193,5 @@ const Orders = (() => {
     return order;
   };
 
-  return { quote, place, find, forUser, lookup, pay };
+  return { quote, place, find, forUser, lookup, pay, expireIfNeeded };
 })();
