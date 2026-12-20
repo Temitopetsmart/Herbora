@@ -191,48 +191,10 @@ HERBORA.productReviews = {
 };
 
 
-/* Admin catalogue preview overrides. PHP/MySQL will replace this browser storage layer. */
-(() => {
-  try {
-    const savedCategories = JSON.parse(localStorage.getItem("herbora_categories"));
-    const savedProducts = JSON.parse(localStorage.getItem("herbora_products"));
-
-    if (Array.isArray(savedCategories)) {
-      HERBORA.categories = savedCategories.filter((category) =>
-        category && typeof category.id === "string" && typeof category.name === "string"
-      );
-    }
-
-    if (Array.isArray(savedProducts)) {
-      HERBORA.products = savedProducts.filter((product) =>
-        product && String(product.id ?? "").trim() &&
-        typeof product.slug === "string" && typeof product.name === "string" &&
-        (typeof product.categoryId === "string" || typeof product.category === "string")
-      ).map((product) => ({
-        ...product,
-        id: String(product.id),
-        description: String(product.description || ""),
-      }));
-    }
-  } catch (error) {
-    console.warn("Herbora catalogue preview data could not be loaded.", error);
-  }
-  HERBORA.categories = HERBORA.categories.map((category) => HerboraContracts.categoryViewModel(category));
-  HERBORA.products = HERBORA.products.map((product) => HerboraContracts.productViewModel({
-    ...product,
-    description: product.description || descriptions[String(product.id)] || "",
-  }, HERBORA.categories));
-})();
-
-
-/* Store profile overrides from the local settings driver. */
-(() => {
-  try {
-    const saved = JSON.parse(localStorage.getItem("herbora_store_settings"));
-    if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-    const settings = HerboraContracts.settingsViewModel(saved);
-    Object.assign(HERBORA.config, settings, { name: settings.storeName });
-  } catch (error) {
-    console.warn("Herbora store settings could not be loaded.", error);
-  }
-})();
+/* Canonical view models are prepared from the seed. Saved preview data is loaded
+   asynchronously through HerboraApi after the adapter is available. */
+HERBORA.categories = HERBORA.categories.map((category) => HerboraContracts.categoryViewModel(category));
+HERBORA.products = HERBORA.products.map((product) => HerboraContracts.productViewModel({
+  ...product,
+  description: product.description || descriptions[String(product.id)] || "",
+}, HERBORA.categories));

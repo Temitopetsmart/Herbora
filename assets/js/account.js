@@ -1,11 +1,23 @@
 /* Customer account dashboard: profile, addresses, consultations and orders */
-(() => {
-  let user=Auth.requireLogin();
-  if(!user)return;
+(async () => {
   const page=document.getElementById("accountPage");
+  if(!page)return;
+  let user=null;
+  try {
+    user=await HerboraApi.auth.current();
+  } catch(error) {
+    if(error.status!==401){page.textContent=error.message||"Unable to load your account. Please try again.";return;}
+  }
+  if(!user){location.replace("auth.html?next="+encodeURIComponent("account.html"));return;}
   const toast=title=>Swal.fire({toast:true,position:"bottom-end",icon:"success",title,showConfirmButton:false,timer:1800});
-  const orders=Orders.forUser(user.id);
-  const bookings=Bookings.forUser(user.id);
+  let orders=[];
+  let bookings=[];
+  try {
+    [orders,bookings]=await Promise.all([HerboraApi.orders.mine(user.id),HerboraApi.bookings.mine(user.id)]);
+  } catch(error) {
+    page.textContent=error.message||"Unable to load your account details. Please refresh and try again.";
+    return;
+  }
   const initials=(user.name||"Herbora").trim().split(/\s+/).slice(0,2).map(part=>part.charAt(0).toUpperCase()).join("");
 
   page.innerHTML=`
@@ -62,7 +74,7 @@
         <div class="account-secondary-column">
           <section class="account-panel">
             <div class="account-panel-heading"><div><p class="eyebrow">YOUR BOOKINGS</p><h2>My consultations</h2></div><a class="account-panel-action" href="consultation.html">New booking <i class="fa-solid fa-arrow-right"></i></a></div>
-            ${bookingList(user.id)}
+            ${bookingList(user.id,bookings)}
           </section>
 
           <section class="account-panel">
@@ -89,8 +101,8 @@
 
   AddressForm.bind();
 
-  const listAddresses=()=>{
-    user=Auth.user();
+  const listAddresses=async()=>{
+    user=await HerboraApi.auth.current();
     const list=document.getElementById("addressList");
     list.innerHTML=user.addresses.map((address,index)=>`
       <div class="account-address-item">
@@ -100,35 +112,35 @@
       </div>`).join("") ||
       '<div class="account-empty-inline"><i class="fa-regular fa-map"></i><span>No saved addresses yet. Add one for a quicker checkout.</span></div>';
   };
-  listAddresses();
+  await listAddresses();
 
-  document.getElementById("profileForm").addEventListener("submit",event=>{
+  document.getElementById("profileForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const form=event.currentTarget;
     if(!form.checkValidity()){form.classList.add("was-validated");form.querySelector(":invalid")?.focus();return;}
     const name=document.getElementById("name").value.trim();
     const phone=document.getElementById("phone").value.trim();
     try{
-      Auth.update({name,phone});
+      user=await HerboraApi.auth.update({name,phone});
       toast("Your details have been saved");
       setTimeout(()=>location.reload(),700);
     }catch(error){Swal.fire({icon:"error",title:"Unable to save details",text:error.message,confirmButtonColor:"#203b2d"});}
   });
 
-  document.getElementById("addressForm").addEventListener("submit",event=>{
+  document.getElementById("addressForm").addEventListener("submit",async event=>{
     event.preventDefault();
     const form=event.currentTarget;
     if(!form.checkValidity()){form.classList.add("was-validated");form.querySelector(":invalid")?.focus();return;}
     const address=AddressForm.read();
     if(!address.state||!address.area||!address.street)return;
-    const existing=Auth.user().addresses;
+    const existing=user.addresses;
     const duplicate=existing.some(item=>item.state===address.state&&item.area===address.area&&item.street===address.street);
     if(duplicate){toast("This address is already saved");return;}
     try{
-      Auth.update({addresses:[...existing,address]});
+      user=await HerboraApi.auth.update({addresses:[...existing,address]});
       event.target.reset();
       AddressForm.fill(null);
-      listAddresses();
+      await listAddresses();
       toast("Address added");
     }catch(error){Swal.fire({icon:"error",title:"Unable to save address",text:error.message,confirmButtonColor:"#203b2d"});}
   });
@@ -138,12 +150,17 @@
   page.addEventListener("click",async event=>{
     const remove=event.target.closest("[data-delete]");
     if(remove&&(await confirmBox("Remove this saved address?")).isConfirmed){
-      Auth.update({addresses:Auth.user().addresses.filter((address)=>String(address.id)!==String(remove.dataset.delete))});
-      listAddresses();
-      toast("Address removed");
+      try {
+        user=await HerboraApi.auth.update({addresses:user.addresses.filter((address)=>String(address.id)!==String(remove.dataset.delete))});
+        await listAddresses();
+        toast("Address removed");
+      } catch(error) {
+        Swal.fire({icon:"error",title:"Unable to remove address",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
+      }
     }
     if(event.target.closest("#logout")&&(await confirmBox("Log out of Herbora?")).isConfirmed){
-      Auth.logout();location.href="index.html";
+      await HerboraApi.auth.logout();
+      location.href="index.html";
     }
   });
 })();

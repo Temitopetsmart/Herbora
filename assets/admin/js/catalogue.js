@@ -15,31 +15,9 @@
   const PRODUCT_KEY = "herbora_products";
   const CATEGORY_KEY = "herbora_categories";
   const get = (id) => document.getElementById(id);
-  const read = (key, fallback) => {
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      const result = value == null ? fallback : value;
-      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
-      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
-      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
-      return result;
-    } catch {
-      return fallback;
-    }
-  };
+  const read = (key, fallback) => HerboraApi.admin.read(key, fallback);
   const safeArray = (value) => Array.isArray(value) ? value : [];
-  const write = (key, value) => {
-    try {
-      let persisted = value;
-      if (key === "herbora_categories" && Array.isArray(value)) persisted = value.map((category) => HerboraContracts.normaliseCategoryDto(category));
-      if (key === "herbora_products" && Array.isArray(value)) persisted = value.map((product) => HerboraContracts.normaliseProductDto(product));
-      localStorage.setItem(key, JSON.stringify(persisted));
-      return true;
-    } catch {
-      notify("Your browser could not save this change. Check available storage space.");
-      return false;
-    }
-  };
+  const write = (key, value) => HerboraApi.admin.write(key, value);
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
@@ -73,17 +51,17 @@
     notify.timer = window.setTimeout(() => element.classList.remove("is-visible"), 3000);
   };
 
-  let categories = Array.isArray(HERBORA.categories) ? HERBORA.categories.map((item) => ({ ...item })) : [];
-  let products = Array.isArray(HERBORA.products) ? HERBORA.products.map((item) => ({ ...item })) : [];
+  let categories = [];
+  let products = [];
 
-  const persistProducts = () => {
-    if (!write(PRODUCT_KEY, products)) return false;
+  const persistProducts = async () => {
+    await write(PRODUCT_KEY, products);
     products = products.map((product) => HerboraContracts.productViewModel(product, categories));
     HERBORA.products = products;
     return true;
   };
-  const persistCategories = () => {
-    if (!write(CATEGORY_KEY, categories)) return false;
+  const persistCategories = async () => {
+    await write(CATEGORY_KEY, categories);
     categories = categories.map((category) => HerboraContracts.categoryViewModel(category));
     HERBORA.categories = categories;
     return true;
@@ -363,7 +341,7 @@
     openProductDialog();
   });
 
-  get("productForm")?.addEventListener("submit", (event) => {
+  get("productForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const id = get("productId").value;
     const current = id ? products.find((product) => String(product.id) === id) : null;
@@ -385,7 +363,7 @@
       products = current
         ? products.map((item) => item.id === current.id ? product : item)
         : [...products, product];
-      if (!persistProducts()) return;
+      await persistProducts();
       closeDialog("productDialog");
       renderProducts();
       notify(current ? "Product details updated." : "Product added to the catalogue.");
@@ -394,14 +372,14 @@
     }
   });
 
-  const findOrderReference = (id) => safeArray(read("herbora_orders", [])).some((order) =>
+  const findOrderReference = async (id) => safeArray(await read("herbora_orders", [])).some((order) =>
     safeArray(order.items).some((item) => String(item.productId ?? item.id) === String(id))
   );
-  const hasReviewRecords = (id) => safeArray(read("herbora_reviews", [])).some((review) =>
+  const hasReviewRecords = async (id) => safeArray(await read("herbora_reviews", [])).some((review) =>
     String(review.productId) === String(id)
   );
 
-  get("productsTableBody")?.addEventListener("click", (event) => {
+  get("productsTableBody")?.addEventListener("click", async (event) => {
     const edit = event.target.closest("[data-edit-product]");
     const stock = event.target.closest("[data-stock-product]");
     const feature = event.target.closest("[data-feature-product]");
@@ -421,9 +399,12 @@
         if (variants[0]) variants[0] = { ...variants[0], stockQty: available ? null : 0, reservedQty: 0, isAvailable: available };
         return { ...product, variants, inStock: available };
       });
-      if (persistProducts()) {
+      try {
+        await persistProducts();
         renderProducts();
         notify(stock ? "Product availability updated." : "Featured status updated.");
+      } catch (error) {
+        notify(error.message || "Unable to save this product change.");
       }
       return;
     }
@@ -431,16 +412,19 @@
       const id = String(remove.dataset.deleteProduct);
       const product = products.find((item) => String(item.id) === id);
       if (!product) return;
-      if (findOrderReference(id) || hasReviewRecords(id)) {
+      if (await findOrderReference(id) || await hasReviewRecords(id)) {
         notify("This product has order or review history. Mark it out of stock instead to preserve those records.");
         return;
       }
       const accepted = window.confirm('Delete "' + product.name + '" from the catalogue?');
       if (!accepted) return;
       products = products.filter((item) => String(item.id) !== id);
-      if (persistProducts()) {
+      try {
+        await persistProducts();
         renderProducts();
         notify("Product removed from the catalogue.");
+      } catch (error) {
+        notify(error.message || "Unable to remove this product.");
       }
     }
   });
@@ -499,7 +483,7 @@
   };
 
   get("addCategory")?.addEventListener("click", () => openCategoryDialog());
-  get("categoryForm")?.addEventListener("submit", (event) => {
+  get("categoryForm")?.addEventListener("submit", async (event) => {
     event.preventDefault();
     const id = get("categoryId").value;
     const current = id ? categories.find((category) => category.id === id) : null;
@@ -521,14 +505,17 @@
     categories = current
       ? categories.map((category) => category.id === current.id ? updated : category)
       : [...categories, updated];
-    if (persistCategories()) {
+    try {
+      await persistCategories();
       closeDialog("categoryDialog");
       renderCategories();
       notify(current ? "Category updated." : "Category added.");
+    } catch (error) {
+      notify(error.message || "Unable to save this category.");
     }
   });
 
-  get("categoryGrid")?.addEventListener("click", (event) => {
+  get("categoryGrid")?.addEventListener("click", async (event) => {
     const edit = event.target.closest("[data-edit-category]");
     const remove = event.target.closest("[data-delete-category]");
     if (edit) {
@@ -547,13 +534,27 @@
       }
       if (!window.confirm('Delete the "' + category.name + '" category?')) return;
       categories = categories.filter((item) => item.id !== id);
-      if (persistCategories()) {
+      try {
+        await persistCategories();
         renderCategories();
         notify("Category deleted.");
+      } catch (error) {
+        notify(error.message || "Unable to delete this category.");
       }
     }
   });
 
-  if (isProducts) renderProducts();
-  if (isCategories) renderCategories();
+  const loadCatalogue = async () => {
+    try {
+      categories = safeArray(await read(CATEGORY_KEY, HERBORA.categories));
+      HERBORA.categories = categories;
+      products = safeArray(await read(PRODUCT_KEY, HERBORA.products));
+      HERBORA.products = products;
+      if (isProducts) renderProducts();
+      if (isCategories) renderCategories();
+    } catch (error) {
+      notify(error.message || "Unable to load the catalogue. Refresh and try again.");
+    }
+  };
+  loadCatalogue();
 })();

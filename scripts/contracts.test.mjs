@@ -387,3 +387,137 @@ test("store settings map legacy naira fields to a public DTO", () => {
   assert.equal(view.paidFee, 5000);
   assert.equal(view.storeName, "Herbora");
 });
+
+test("async API adapter uses the repository driver and returns Promises", async () => {
+  const repositorySource = fs.readFileSync(path.join(root, "assets/js/core/repository.js"), "utf8");
+  const apiSource = fs.readFileSync(path.join(root, "assets/js/api.js"), "utf8");
+  const memory = new Map([["herbora_products", JSON.stringify([{
+    id: "product-1", slug: "product-one", name: "Product One", categoryId: "blends",
+    variants: [{ id: "variant-1", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 4, reservedQty: 1 }]
+  }])]]);
+  const context = {
+    window: { HERBORA_API_CONFIG: { driver: "local" }, dispatchEvent() {} },
+    localStorage: {
+      getItem: key => memory.get(key) ?? null,
+      setItem: (key, value) => memory.set(key, value),
+      removeItem: key => memory.delete(key)
+    },
+    document: { querySelector: () => null },
+    URLSearchParams,
+    console,
+    HerboraContracts: contracts,
+    HERBORA: { categories: [], products: [{ id: "product-1", slug: "product-one", name: "Product One", status: "active", variants: [{ id: "variant-1", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 4, reservedQty: 1, isAvailable: true }] }] },
+    Auth: { user: () => ({ id: "user-1" }) },
+    Cart: { items: () => [], add: (...args) => args, removeOrdered: () => true },
+    Orders: {
+      quote: (...args) => args,
+      place: (userId, details) => ({ userId, details }),
+      find: reference => ({ ref: reference }),
+      forUser: userId => [{ userId }],
+      lookup: (reference, phone) => ({ reference, phone }),
+      pay: (reference, userId, outcome) => ({ reference, userId, outcome })
+    },
+    Bookings: {
+      available: (date, time) => time === "09:00",
+      create: (userId, details) => ({ userId, details }),
+      find: (reference, userId) => ({ reference, userId }),
+      forUser: userId => [{ userId }],
+      pay: (reference, userId, outcome) => ({ reference, userId, outcome }),
+      cancel: (reference, userId) => ({ reference, userId })
+    },
+    Consult: { times: ["09:00", "10:00"] },
+    crypto: { randomUUID: () => "report-id" },
+    CustomEvent: class CustomEvent { constructor(type, options) { this.type = type; this.detail = options?.detail; } }
+  };
+  vm.runInNewContext(repositorySource, context);
+  context.HerboraRepository = context.window.HerboraRepository;
+  vm.runInNewContext(apiSource, context);
+  const api = context.window.HerboraApi;
+  const pending = api.read("herbora_products", []);
+  assert.equal(typeof pending.then, "function");
+  const products = await pending;
+  assert.equal(products[0].price, 2500);
+  assert.equal(products[0].variants[0].id, "variant-1");
+  const created = await api.orders.create({ lines: [], method: "pickup" });
+  assert.equal(created.userId, "user-1");
+  const slots = await api.bookings.slots("2026-12-21");
+  assert.deepEqual(Array.from(slots), ["09:00"]);
+  await api.write("herbora_orders", []);
+  assert.deepEqual(JSON.parse(memory.get("herbora_orders")), []);
+  const addResult = await api.cart.add("product-1", 4, "variant-1");
+  assert.equal(addResult.ok, true);
+  assert.equal(addResult.qty, 3);
+  assert.equal(JSON.parse(memory.get("herbora_cart_user-1"))[0].qty, 3);
+  assert.equal((await api.cart.items())[0].qty, 3);
+  await api.cart.update("product-1", "variant-1", 2);
+  assert.equal((await api.cart.items())[0].qty, 2);
+  await api.cart.remove("product-1", "variant-1");
+  assert.deepEqual(Array.from(await api.cart.items()), []);
+});
+
+test("HTTP API adapter sends same-origin credentials and CSRF token and reports auth errors", async () => {
+  const apiSource = fs.readFileSync(path.join(root, "assets/js/api.js"), "utf8");
+  const calls = [];
+  const events = [];
+  let responseMode = "success";
+  const context = {
+    window: {
+      HERBORA_API_CONFIG: { driver: "http", baseUrl: "/api" },
+      dispatchEvent: event => events.push(event)
+    },
+    document: { querySelector: () => ({ content: "csrf-token-value" }) },
+    URLSearchParams,
+    fetch: async (url, options) => {
+      calls.push({ url, options });
+      if (responseMode === "unauthorized") return {
+        ok: false, status: 401, json: async () => ({ message: "Please sign in", code: "unauthenticated" })
+      };
+      return { ok: true, status: 200, json: async () => ({ data: { ok: true } }) };
+    },
+    CustomEvent: class CustomEvent { constructor(type, options) { this.type = type; this.detail = options?.detail; } }
+  };
+  vm.runInNewContext(apiSource, context);
+  const api = context.window.HerboraApi;
+  const data = await api.read("herbora_products");
+  assert.equal(data.ok, true);
+  assert.equal(calls[0].url, "/api/products");
+  assert.equal(calls[0].options.credentials, "same-origin");
+  assert.equal(calls[0].options.headers["X-CSRF-Token"], "csrf-token-value");
+  await api.write("herbora_orders", []);
+  assert.equal(calls[1].options.method, "PUT");
+  assert.equal(calls[1].url, "/api/admin/orders");
+  responseMode = "unauthorized";
+  await assert.rejects(api.request("GET", "/auth/me"), error => error.status === 401 && error.code === "unauthenticated");
+  assert.equal(events[0].type, "herbora:auth-error");
+  assert.equal(events[0].detail.status, 401);
+});
+
+test("API bootstrap loads categories before products and applies public settings", async () => {
+  const apiSource = fs.readFileSync(path.join(root, "assets/js/api.js"), "utf8");
+  const calls = [];
+  const context = {
+    window: { HERBORA_API_CONFIG: { driver: "http" }, dispatchEvent() {} },
+    document: { querySelector: () => null },
+    URLSearchParams,
+    fetch: async (url) => {
+      calls.push(url);
+      const data = url === "/api/categories"
+        ? [{ id: "blends", name: "Herbal Blends" }]
+        : url === "/api/products"
+          ? [{ id: "product-1", slug: "product-one", name: "Product One", categoryId: "blends", variants: [{ id: "v1", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 4, reservedQty: 0 }] }]
+          : { storeName: "Herbora Preview", email: "hello@example.com" };
+      return { ok: true, status: 200, json: async () => ({ data }) };
+    },
+    HerboraContracts: contracts,
+    HERBORA: { categories: [], products: [], config: { name: "Herbora" } },
+    Auth: { user: () => null },
+    CustomEvent: class CustomEvent { constructor(type, options) { this.type = type; this.detail = options?.detail; } }
+  };
+  vm.runInNewContext(apiSource, context);
+  const result = await context.window.HerboraApi.bootstrap();
+  assert.deepEqual(calls, ["/api/categories", "/api/products", "/api/settings/public"]);
+  assert.equal(result.categories[0].id, "blends");
+  assert.equal(result.products[0].id, "product-1");
+  assert.equal(result.products[0].categoryName, "Herbal Blends");
+  assert.equal(result.settings.name, "Herbora Preview");
+});

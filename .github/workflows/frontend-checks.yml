@@ -7,10 +7,12 @@ on:
       - feature/frontend-backend-readiness
       - feature/audit-phase-1-fixes
       - feature/phase-2-data-contracts
+      - feature/phase-3-api-adapter
   pull_request:
     branches:
       - main
       - feature/audit-phase-1-fixes
+      - feature/phase-2-data-contracts
 
 permissions:
   contents: read

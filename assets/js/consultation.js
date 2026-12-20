@@ -1,17 +1,31 @@
 /* Consultation booking, calendar, simulated payment and confirmation */
-(() => {
+(async () => {
   const page=document.getElementById("consultPage");
+  if (!page) return;
+  try { await HerboraApi.bootstrap(); }
+  catch (error) { page.textContent=error.message||"Consultations are temporarily unavailable. Please refresh and try again."; return; }
   const params=new URLSearchParams(location.search);
   const ref=params.get("ref");
   const confirmBox=title=>Swal.fire({icon:"question",title,showCancelButton:true,confirmButtonText:"Yes",cancelButtonText:"No",confirmButtonColor:"#203b2d"});
   const line=(label,value)=>'<div class="booking-detail-line"><span>'+label+'</span><strong>'+value+'</strong></div>';
 
   if(ref){
-    const user=Auth.requireLogin();
-    if(!user)return;
+    let user=null;
+    try {
+      user=await HerboraApi.auth.current();
+    } catch(error) {
+      if(error.status!==401){page.textContent=error.message||"Unable to load this booking. Please try again.";return;}
+    }
+    if(!user){location.replace("auth.html?next="+encodeURIComponent("consultation.html?ref="+ref));return;}
 
-    const show=()=>{
-      const booking=Bookings.find(ref,user.id);
+    const show=async()=>{
+      page.innerHTML='<p class="text-center meta py-5">Loading your booking…</p>';
+      let booking=null;
+      try { booking=await HerboraApi.bookings.get(ref); }
+      catch(error) {
+        page.innerHTML='<div class="booking-empty-state"><h1>Unable to load this booking.</h1><p>'+esc(error.message||"Please check your connection and try again.")+'</p><button type="button" class="btn btn-herb" data-retry-booking>Try again</button></div>';
+        return;
+      }
       if(!booking){
         page.innerHTML=`
           <div class="booking-empty-state">
@@ -67,9 +81,20 @@
     };
 
     page.addEventListener("click",async event=>{
+      if(event.target.closest("[data-retry-booking]")){await show();return;}
       const pay=event.target.closest("[data-pay]");
-      if(pay){Bookings.pay(ref,user.id,pay.dataset.pay);show();return;}
-      if(event.target.closest("[data-whatsapp]") && Bookings.find(ref,user.id)?.status==="Confirmed"){
+      if(pay){
+        pay.disabled=true;
+        try {
+          await HerboraApi.bookings.startPayment(ref,user.id,pay.dataset.pay);
+          await show();
+        } catch(error) {
+          Swal.fire({icon:"error",title:"Payment action failed",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
+        } finally { pay.disabled=false; }
+        return;
+      }
+      const currentBooking = event.target.closest("[data-whatsapp]") ? await HerboraApi.bookings.get(ref) : null;
+      if(currentBooking?.status==="Confirmed"){
         if(Consult.whatsapp){
           window.open("https://wa.me/"+Consult.whatsapp+"?text="+encodeURIComponent("Hello, my booking reference is "+ref),"_blank","noopener");
         }else{
@@ -77,21 +102,33 @@
         }
       }
       if(event.target.closest("[data-cancel]") && (await confirmBox("Cancel this booking?")).isConfirmed){
-        Bookings.cancel(ref,user.id);show();
+        try {
+          await HerboraApi.bookings.cancel(ref,user.id);
+          await show();
+        } catch(error) {
+          Swal.fire({icon:"error",title:"Unable to cancel booking",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
+        }
       }
     });
-    show();return;
+    await show();return;
   }
 
-  const user=Auth.user();
+  let user=null;
+  try { user=await HerboraApi.auth.current(); }
+  catch(error) { if(error.status!==401){page.textContent=error.message||"Unable to load the consultation service. Please try again.";return;} }
+  let settings={};
+  try { settings=await HerboraApi.settings.public(); }
+  catch(error) { page.textContent=error.message||"Consultation settings are unavailable. Please try again.";return; }
+  if(Array.isArray(settings.consultDays)&&settings.consultDays.length)Consult.days=settings.consultDays;
+  if(Array.isArray(settings.consultTimes)&&settings.consultTimes.length)Consult.times=settings.consultTimes;
+  if(Number.isFinite(Number(settings.daysAhead))&&Number(settings.daysAhead)>=1)Consult.daysAhead=Number(settings.daysAhead);
+  if(Number.isFinite(Number(settings.paidFee))&&Number(settings.paidFee)>=0)Consult.types.paid.fee=Number(settings.paidFee);
+  if(settings.whatsapp)Consult.whatsapp=String(settings.whatsapp).replace(/\D/g,"");
   const pad=n=>String(n).padStart(2,"0");
-  const state={type:params.get("type")==="paid"?"paid":"free",date:"",time:"",month:Bookings.today().slice(0,7)};
+  const state={type:params.get("type")==="paid"?"paid":"free",date:"",time:"",month:Bookings.today().slice(0,7),slots:[],slotsLoading:false,slotsError:""};
   const requestedDate=params.get("date");
   const requestedTime=(params.get("time")||"").replace(/^(\d\d)(\d\d)$/,"$1:$2");
-  if(requestedDate && Bookings.openDay(requestedDate)){
-    state.date=requestedDate;state.month=requestedDate.slice(0,7);
-    if(Bookings.available(requestedDate,requestedTime))state.time=requestedTime;
-  }
+  if(requestedDate && Bookings.openDay(requestedDate)){state.date=requestedDate;state.month=requestedDate.slice(0,7);}
 
   page.innerHTML=`
     <header class="consult-hero">
@@ -163,6 +200,28 @@
       : '<i class="fa-regular fa-calendar"></i><span><strong>Choose your appointment</strong><small>Select an available date and time to continue.</small></span>';
   }
 
+  function drawSlots(){
+    const target=$("slots");
+    if(!state.date){target.innerHTML='<p class="consult-empty-slots">Choose a date first and available times will appear here.</p>';return;}
+    if(state.slotsLoading){target.innerHTML='<p class="consult-empty-slots">Checking availability…</p>';return;}
+    if(state.slotsError){target.innerHTML='<div class="consult-empty-slots">' + esc(state.slotsError) + ' <button type="button" class="btn btn-sm btn-outline-herb ms-2" data-retry-slots>Try again</button></div>';return;}
+    target.innerHTML=state.slots.length?state.slots.map(time=>'<button type="button" class="slot consult-time-slot '+(time===state.time?"active":"") + '" data-time="' + esc(time) + '">' + esc(time) + '</button>').join(""):
+      '<p class="consult-empty-slots">No times are currently available for this date. Please choose another day.</p>';
+  }
+
+  async function loadSlots(date,preferredTime=""){
+    state.slotsLoading=true;state.slotsError="";state.slots=[];state.time="";drawSlots();
+    try {
+      const slots=await HerboraApi.bookings.slots(date);
+      state.slots=Array.isArray(slots)?slots:[];
+      if(preferredTime&&state.slots.includes(preferredTime))state.time=preferredTime;
+    } catch(error) {
+      state.slotsError=error.message||"Unable to check available times. Please try again.";
+    } finally {
+      state.slotsLoading=false;drawSlots();drawSelectionSummary();
+    }
+  }
+
   function draw(){
     const [year,month]=state.month.split("-").map(Number);
     const first=new Date(Date.UTC(year,month-1,1));
@@ -187,23 +246,25 @@
       </div>
       <p class="consult-calendar-help"><i class="fa-regular fa-circle-check"></i> Select an available date to see open times.</p>`;
 
-    $("slots").innerHTML=state.date
-      ? Consult.times.map(time=>`<button type="button" class="slot consult-time-slot ${time===state.time?"active":""}" data-time="${time}" ${Bookings.available(state.date,time)?"":"disabled"}>${time}</button>`).join("")
-      : '<p class="consult-empty-slots">Choose a date first and available times will appear here.</p>';
+    drawSlots();
     drawSelectionSummary();
   }
 
-  page.addEventListener("click",event=>{
+  page.addEventListener("click",async event=>{
+    const retry=event.target.closest("[data-retry-slots]");
+    if(retry&&state.date){await loadSlots(state.date);return;}
     const monthButton=event.target.closest("[data-month]");
     if(monthButton){
       const [year,month]=state.month.split("-").map(Number);
       state.month=new Date(Date.UTC(year,month-1+Number(monthButton.dataset.month),1)).toISOString().slice(0,7);
+      draw();return;
     }
     const dayButton=event.target.closest("[data-date]");
-    if(dayButton&&!dayButton.disabled){state.date=dayButton.dataset.date;state.time="";}
+    if(dayButton&&!dayButton.disabled){
+      state.date=dayButton.dataset.date;state.time="";draw();await loadSlots(state.date);return;
+    }
     const timeButton=event.target.closest("[data-time]");
-    if(timeButton&&!timeButton.disabled)state.time=timeButton.dataset.time;
-    if(monthButton||dayButton||timeButton)draw();
+    if(timeButton&&!timeButton.disabled){state.time=timeButton.dataset.time;drawSlots();drawSelectionSummary();}
   });
 
   page.addEventListener("change",event=>{
@@ -217,23 +278,33 @@
     }
   });
 
-  $("bookingForm").addEventListener("submit",event=>{
+  $("bookingForm").addEventListener("submit",async event=>{
     event.preventDefault();
-    const warn=title=>Swal.fire({icon:"error",title,confirmButtonColor:"#203b2d"});
+    const warn=(title,message="Please review your details and try again.")=>Swal.fire({icon:"error",title,text:message,confirmButtonColor:"#203b2d"});
     if(!state.time)return warn("Choose a date and time");
-    if(!Auth.user()){
+    if(!user){
       const back="consultation.html?type="+state.type+"&date="+state.date+"&time="+state.time.replace(":","");
       location.href="auth.html?next="+encodeURIComponent(back);return;
     }
     const form=event.target;
     if(!form.checkValidity()||!$("reason").value.trim()){form.classList.add("was-validated");return;}
-    const booking=Bookings.create(Auth.user().id,{
-      type:state.type,date:state.date,time:state.time,
-      name:$("name").value.trim(),phone:$("phone").value.trim(),reason:$("reason").value.trim()
-    });
-    if(!booking){state.time="";draw();return warn("Your details or selected time are no longer valid. Please review them and choose an available slot.");}
-    location.href="consultation.html?ref="+encodeURIComponent(booking.ref);
+    const submit=form.querySelector('[type="submit"]');
+    if(submit)submit.disabled=true;
+    try {
+      const booking=await HerboraApi.bookings.create({
+        type:state.type,date:state.date,time:state.time,
+        name:$("name").value.trim(),phone:$("phone").value.trim(),reason:$("reason").value.trim()
+      });
+      if(!booking?.ref){state.time="";await loadSlots(state.date);return warn("That time is no longer available. Please choose another slot.");}
+      location.href="consultation.html?ref="+encodeURIComponent(booking.ref);
+    } catch(error) {
+      warn("Unable to create booking",error.message||"Please try again.");
+      await loadSlots(state.date);
+    } finally {
+      if(submit)submit.disabled=false;
+    }
   });
 
   draw();
+  if(state.date)await loadSlots(state.date,requestedTime);
 })();

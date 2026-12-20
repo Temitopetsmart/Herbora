@@ -1,6 +1,6 @@
 /* Herbora Phase 3: order review and fulfilment controls for the browser preview.
    Payment status is deliberately read-only. Replace this storage layer with server APIs before launch. */
-(() => {
+(async () => {
   "use strict";
 
   const SESSION_KEY = "herbora_admin_preview_session";
@@ -10,30 +10,30 @@
     return;
   }
   if (!document.body.classList.contains("admin-orders-view")) return;
+  try { await HerboraApi.bootstrap(); }
+  catch(error) { const main=document.querySelector("main")||document.body;main.textContent=error.message||"Order data is temporarily unavailable. Please refresh and try again.";return; }
 
   const get = (id) => document.getElementById(id);
-  const readOrders = () => {
+  let orderRecords = [];
+  let userRecords = [];
+  try {
+    [orderRecords, userRecords] = await Promise.all([
+      HerboraApi.admin.read(ORDER_KEY, []),
+      HerboraApi.admin.read("herbora_users", []),
+    ]);
+  } catch (error) {
+    const main = document.querySelector("main") || document.body;
+    main.textContent = error.message || "Order records could not be loaded. Please refresh and try again.";
+    return;
+  }
+  const readOrders = () => Array.isArray(orderRecords) ? orderRecords : [];
+  const readUsers = () => Array.isArray(userRecords) ? userRecords : [];
+  const writeOrders = async (orders) => {
     try {
-      const value = JSON.parse(localStorage.getItem(ORDER_KEY));
-      return Array.isArray(value) ? value.map((order) => HerboraContracts.orderViewModel(order)) : [];
-    } catch {
-      return [];
-    }
-  };
-  const readUsers = () => {
-    try {
-      const value = JSON.parse(localStorage.getItem("herbora_users"));
-      return Array.isArray(value) ? value : [];
-    } catch {
-      return [];
-    }
-  };
-  const writeOrders = (orders) => {
-    try {
-      localStorage.setItem(ORDER_KEY, JSON.stringify(orders.map((order) => HerboraContracts.normaliseOrderDto(order))));
+      orderRecords = await HerboraApi.admin.write(ORDER_KEY, orders);
       return true;
-    } catch {
-      notify("The browser could not save this update. Check available storage space.");
+    } catch (error) {
+      notify(error.message || "The browser could not save this update. Please try again.");
       return false;
     }
   };
@@ -311,7 +311,7 @@
     activeOrderRef = "";
   };
 
-  const saveUpdatedOrder = (updated) => {
+  const saveUpdatedOrder = async (updated) => {
     const orders = readOrders();
     const index = orders.findIndex((order) => order.ref === updated.ref);
     if (index < 0) {
@@ -319,10 +319,10 @@
       return false;
     }
     orders[index] = updated;
-    return writeOrders(orders);
+    return await writeOrders(orders);
   };
 
-  const applyMilestone = () => {
+  const applyMilestone = async () => {
     if (!activeOrderRef) return;
     const orders = readOrders();
     const order = orders.find((item) => item.ref === activeOrderRef);
@@ -366,13 +366,13 @@
       occurredAt: now,
       actorId: null
     });
-    if (!saveUpdatedOrder(order)) return;
+    if (!await saveUpdatedOrder(order)) return;
     renderOrders();
     renderOrderDetails(order);
     notify("Order status updated to " + requested + ".");
   };
 
-  const cancelUnpaid = () => {
+  const cancelUnpaid = async () => {
     if (!activeOrderRef) return;
     const order = readOrders().find((item) => item.ref === activeOrderRef);
     if (!order) return;
@@ -393,7 +393,7 @@
     order.tracking.events.push({ status: "Order cancelled", note: eventNote, location: null, timestamp: now });
     order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];
     order.trackingEvents.push({ status: "cancelled", note: eventNote, location: null, occurredAt: now, actorId: null });
-    if (!saveUpdatedOrder(order)) return;
+    if (!await saveUpdatedOrder(order)) return;
     renderOrders();
     renderOrderDetails(order);
     notify("Unpaid order cancelled.");
@@ -403,9 +403,14 @@
     const button = event.target.closest("[data-view-order]");
     if (button) openOrder(button.dataset.viewOrder);
   });
-  get("refreshOrders").addEventListener("click", () => {
-    renderOrders();
-    notify("Order records refreshed from this browser.");
+  get("refreshOrders").addEventListener("click", async () => {
+    try {
+      orderRecords = await HerboraApi.admin.read(ORDER_KEY, []);
+      renderOrders();
+      notify("Order records refreshed.");
+    } catch (error) {
+      notify(error.message || "Order records could not be refreshed.");
+    }
   });
   get("orderSearch").addEventListener("input", renderOrders);
   ["orderStatusFilter", "orderPaymentFilter", "orderFulfilmentFilter", "orderSort"].forEach((id) => {

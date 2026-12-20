@@ -1,26 +1,12 @@
 /* Herbora admin Phase 1: local preview only. Replace this gate with PHP sessions before launch. */
-(() => {
+(async () => {
   "use strict";
 
   const PREVIEW_SESSION = "herbora_admin_preview_session";
   const isDashboard = document.body.classList.contains("admin-dashboard-page");
   const isLogin = document.body.classList.contains("admin-login-page");
 
-  const readLocal = (key, fallback) => {
-    try {
-      const value = JSON.parse(localStorage.getItem(key));
-      const result = value == null ? fallback : value;
-      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
-      if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
-      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
-      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
-      if (key === "herbora_users" && Array.isArray(result)) return result.map((user) => HerboraContracts.userViewModel(user));
-      return result;
-    } catch (error) {
-      console.warn("Herbora preview data could not be read:", key, error);
-      return fallback;
-    }
-  };
+
 
   if (isLogin) {
     if (sessionStorage.getItem(PREVIEW_SESSION) === "active") {
@@ -43,6 +29,12 @@
     return;
   }
 
+  try { await HerboraApi.bootstrap(); }
+  catch (error) {
+    const main = document.querySelector("main") || document.body;
+    main.textContent = error.message || "Dashboard data is temporarily unavailable. Please refresh and try again.";
+    return;
+  }
   const get = (id) => document.getElementById(id);
   const setText = (id, value) => {
     const element = get(id);
@@ -87,10 +79,23 @@
   }).format(date);
 
   const safeArray = (value) => Array.isArray(value) ? value : [];
-  const users = safeArray(readLocal("herbora_users", []));
-  const orders = safeArray(readLocal("herbora_orders", []));
-  const bookings = safeArray(readLocal("herbora_bookings", []));
-  const reviews = safeArray(readLocal("herbora_reviews", []));
+  let users = [];
+  let orders = [];
+  let bookings = [];
+  let reviews = [];
+  try {
+    [users, orders, bookings, reviews] = await Promise.all([
+      HerboraApi.admin.read("herbora_users", []),
+      HerboraApi.admin.read("herbora_orders", []),
+      HerboraApi.admin.read("herbora_bookings", []),
+      HerboraApi.admin.read("herbora_reviews", []),
+    ]);
+  } catch (error) {
+    const main = document.querySelector("main") || document.body;
+    main.textContent = error.message || "Dashboard records could not be loaded. Please refresh and try again.";
+    return;
+  }
+  users = safeArray(users); orders = safeArray(orders); bookings = safeArray(bookings); reviews = safeArray(reviews);
   const products = typeof HERBORA !== "undefined" ? safeArray(HERBORA.products) : [];
 
   const paidOrders = orders.filter((order) => order.paymentStatus === "paid");

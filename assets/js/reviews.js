@@ -1,16 +1,21 @@
 /* Product reviews with an accessible, tap-to-rate star picker */
-(() => {
+(async () => {
   const section = document.getElementById("reviews");
+  if (!section) return;
+  try { await HerboraApi.bootstrap(); }
+  catch (error) { section.textContent = error.message || "Reviews are temporarily unavailable. Please refresh and try again."; return; }
   const product = HERBORA.products.find((p) => p.slug === new URLSearchParams(location.search).get("slug"));
   if (!section || !product) return;
 
   const KEY = "herbora_reviews";
-  const user = Auth.user();
+  let user=null;
+  try { user=await HerboraApi.auth.current(); }
+  catch(error) { if(error.status!==401){section.textContent=error.message||"Reviews are temporarily unavailable.";return;} }
   let selectedRating = 0;
   const ratingLabels = {1:"Poor",2:"Fair",3:"Good",4:"Very good",5:"Excellent"};
   const samples = (HERBORA.productReviews[product.id] || []).map((r,i)=>({...r,id:"sample-"+product.id+"-"+i,sample:true,status:"published"}));
-  const saved = () => {
-    const records = Store.read(KEY, []);
+  const saved = async () => {
+    const records = await HerboraApi.read(KEY, []);
     return Array.isArray(records) ? records.filter((review) => review && typeof review === "object").map((review) => ({
       ...review,
       id: String(review.id || ""),
@@ -21,16 +26,16 @@
       updatedAt: HerboraContracts.toIsoUtc(review.updatedAt) || HerboraContracts.toIsoUtc(review.createdAt) || HerboraContracts.legacyDateToIso(review.date),
     })) : [];
   };
-  const eligibleOrder = () => {
+  const eligibleOrder = async () => {
     if (!user) return null;
-    return Orders.forUser(user.id).find((order) =>
+    const orders = await HerboraApi.orders.mine(user.id);
+    return orders.find((order) =>
       order.paymentStatus === "paid" &&
       ["Delivered", "Collected"].includes(order.status) &&
       Array.isArray(order.items) &&
       order.items.some((item) => String(item.productId ?? item.id) === String(product.id))
     ) || null;
   };
-  const delivered = () => Boolean(eligibleOrder());
   const reviewDate = (review) => {
     if (review.sample) return review.date || "Sample date";
     const timestamp = HerboraContracts.toIsoUtc(review.createdAt) || HerboraContracts.legacyDateToIso(review.date);
@@ -63,9 +68,11 @@
       <input type="hidden" id="rating" value="0">
     </div>`;
 
-  function render() {
+  async function render() {
     selectedRating = 0;
-    const mine = saved().filter(r=>String(r.productId)===String(product.id));
+    section.innerHTML = '<p class="meta">Loading reviews…</p>';
+    const mine = (await saved()).filter(r=>String(r.productId)===String(product.id));
+    const eligible = await eligibleOrder();
     const published = mine.filter(r=>r.status==="published");
     const visible = [...samples,...published,...mine.filter(r=>r.status==="pending" && String(r.userId)===String(user?.id))];
     const average = published.reduce((sum,r)=>sum+r.rating,0)/(published.length||1);
@@ -77,7 +84,7 @@
     let form = '<div class="review-gate"><i class="fa-solid fa-bag-shopping"></i><p>You can leave a review after your paid order of this product has been delivered or collected.</p></div>';
     if (!user) form = `<div class="review-gate"><i class="fa-regular fa-user"></i><p><a class="link-herb" href="auth.html?next=${encodeURIComponent("product.html?slug="+product.slug)}">Log in</a> to review a product you have purchased.</p></div>`;
     else if (mine.some(r=>String(r.userId)===String(user.id))) form = '<div class="review-gate"><i class="fa-solid fa-circle-check"></i><p>You have already submitted a review for this product.</p></div>';
-    else if (delivered()) form = `
+    else if (eligible) form = `
       <form id="reviewForm" class="review-compose">
         <div class="review-compose-heading"><h3>Share your experience</h3><p>Your feedback helps other shoppers make a choice.</p></div>
         ${ratingPicker()}
@@ -115,24 +122,39 @@
     });
   };
 
-  section.addEventListener("submit",event=>{
+  section.addEventListener("submit",async event=>{
     if(!event.target.matches("#reviewForm")) return;
     event.preventDefault();
     const text=document.getElementById("reviewText").value.trim();
-    const order = eligibleOrder();
+    const submitButton=event.target.querySelector('[type="submit"]');
+    if(submitButton)submitButton.disabled=true;
+    let order=null;
+    try { order=await eligibleOrder(); }
+    catch(error) {
+      if(submitButton)submitButton.disabled=false;
+      Swal.fire({icon:"error",title:"Unable to verify your order",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
+      return;
+    }
     if(!order || !(selectedRating>=1 && selectedRating<=5) || !text){
       if(!selectedRating){const hint=document.getElementById("ratingHint");if(hint)hint.textContent="Please tap a star to choose your rating.";}
       return;
     }
     const [first,last]=String(user.name||"Customer").split(" ");
     const now=new Date().toISOString();
-    Store.write(KEY,[...saved(),{
-      id:crypto.randomUUID(),orderId:String(order.id||order.ref),productId:String(product.id),variantId:null,
-      userId:String(user.id),rating:selectedRating,text,name:last?first+" "+last[0]+".":first,
-      status:"pending",createdAt:now,updatedAt:now,createdBy:String(user.id),updatedBy:null,
-      moderatedAt:null,moderatedBy:null
-    }]);
-    render(); thanks("Review submitted");
+    try {
+      const records=await saved();
+      await HerboraApi.write(KEY,[...records,{
+        id:crypto.randomUUID(),orderId:String(order.id||order.ref),productId:String(product.id),variantId:null,
+        userId:String(user.id),rating:selectedRating,text,name:last?first+" "+last[0]+".":first,
+        status:"pending",createdAt:now,updatedAt:now,createdBy:String(user.id),updatedBy:null,
+        moderatedAt:null,moderatedBy:null
+      }]);
+      await render(); thanks("Review submitted");
+    } catch(error) {
+      Swal.fire({icon:"error",title:"Unable to submit review",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
+    } finally {
+      if(submitButton)submitButton.disabled=false;
+    }
   });
 
   section.addEventListener("click",async event=>{
@@ -142,17 +164,14 @@
     if(!report)return;
     const answer=await Swal.fire({icon:"question",title:"Report this review?",showCancelButton:true,confirmButtonText:"Report",confirmButtonColor:"#203b2d"});
     if(!answer.isConfirmed)return;
-    const reviewId=String(report.dataset.report),rawReports=Store.read("herbora_reports",[]);
-    const reports=Array.isArray(rawReports)?rawReports.map((item)=>typeof item==="string"?{
-      id:"legacy-"+item,reviewId:item,reporterUserId:null,reason:"legacy_report",status:"open",createdAt:null,updatedAt:null
-    }:item).filter(Boolean):[];
-    if(!reports.some((item)=>String(item.reviewId)===reviewId&&item.status==="open")){
-      const now=new Date().toISOString();
-      reports.push({id:crypto.randomUUID(),reviewId,reporterUserId:user?String(user.id):null,reason:"customer_report",status:"open",createdAt:now,updatedAt:now});
-      Store.write("herbora_reports",reports);
+    const reviewId=String(report.dataset.report);
+    try {
+      const created=await HerboraApi.reviews.report(reviewId,user?.id);
+      thanks(created?"Thank you, this review has been flagged":"This review has already been reported.");
+    } catch(error) {
+      Swal.fire({icon:"error",title:"Unable to report review",text:error.message||"Please try again.",confirmButtonColor:"#203b2d"});
     }
-    thanks("Thank you, this review has been flagged");
   });
 
-  render();
+  await render();
 })();

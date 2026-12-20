@@ -1,5 +1,9 @@
 /* Shop: search, filter, sort and load more */
-(() => {
+(async () => {
+  const root = document.getElementById("shopGrid");
+  if (!root) return;
+  try { await HerboraApi.bootstrap(); }
+  catch (error) { root.textContent = error.message || "The catalogue is temporarily unavailable. Please refresh and try again."; return; }
   const $ = (id) => document.getElementById(id);
   const PAGE = 8;
   let limit = PAGE;

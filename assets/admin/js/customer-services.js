@@ -1,5 +1,5 @@
 /* Herbora Phase 4 customer services preview. Replace local storage with authenticated APIs before launch. */
-(() => {
+(async () => {
   "use strict";
   if (sessionStorage.getItem("herbora_admin_preview_session") !== "active") {
     location.replace("login.html"); return;
@@ -7,10 +7,29 @@
   const body=document.body, customersPage=body.classList.contains("admin-customers-view"),
     bookingsPage=body.classList.contains("admin-consultations-view"), reviewsPage=body.classList.contains("admin-reviews-view");
   if (!customersPage && !bookingsPage && !reviewsPage) return;
+  try { await HerboraApi.bootstrap(); }
+  catch(error) { const main=document.querySelector("main")||document.body;main.textContent=error.message||"Admin data is temporarily unavailable. Please refresh and try again.";return; }
   const $=id=>document.getElementById(id);
   const arr=value=>Array.isArray(value)?value:[];
-  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));if(key==="herbora_users"&&Array.isArray(value))return value.map(user=>HerboraContracts.userViewModel(user));return value;}catch{return [];}};
-  const save=(key,value)=>{try{let persisted=value;if(key==="herbora_bookings"&&Array.isArray(value))persisted=value.map(booking=>HerboraContracts.normaliseBookingDto(booking));localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this update.");return false;}};
+  const cache = new Map();
+  const keys = ["herbora_users","herbora_orders","herbora_bookings","herbora_reviews","herbora_reports"];
+  try {
+    const values = await Promise.all(keys.map((key) => HerboraApi.admin.read(key, [])));
+    keys.forEach((key, index) => cache.set(key, values[index]));
+  } catch (error) {
+    const main = document.querySelector("main") || document.body;
+    main.textContent = error.message || "Customer service records could not be loaded. Please refresh and try again.";
+    return;
+  }
+  const read=key=>cache.get(key) ?? [];
+  const save=async(key,value)=>{
+    try { const saved=await HerboraApi.admin.write(key,value); cache.set(key,saved); return true; }
+    catch(error) { toast(error.message || "The browser could not save this update."); return false; }
+  };
+  const refreshRecords=async()=>{
+    const values=await Promise.all(keys.map((key)=>HerboraApi.admin.read(key,[])));
+    keys.forEach((key,index)=>cache.set(key,values[index]));
+  };
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
   const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
@@ -97,12 +116,12 @@
       (canCancel?'<button class="btn admin-danger-btn" type="button" data-cancel-booking="'+esc(ref)+'">Cancel booking</button>':"");
     open("bookingDialog");
   }
-  function changeBooking(ref,next){
+  async function changeBooking(ref,next){
     const all=bookings(),current=all.find(x=>x.ref===ref);if(!current)return toast("Booking not found.");
     if(next==="Completed"&&(current.status!=="Confirmed"||!Number.isFinite(apptTime(current))||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
     if(next==="Cancelled"&&["Cancelled","Completed"].includes(current.status))return toast("This booking is already closed.");
     const now=new Date().toISOString(),statusCode=HerboraContracts.normaliseConsultationStatus(next);
-    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,holdExpiresAt:statusCode==="cancelled"?null:x.holdExpiresAt,holdUntil:statusCode==="cancelled"?0:x.holdUntil,updatedAt:now,updated:now,updatedBy:null}:x))){
+    if(await save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,holdExpiresAt:statusCode==="cancelled"?null:x.holdExpiresAt,holdUntil:statusCode==="cancelled"?0:x.holdUntil,updatedAt:now,updated:now,updatedBy:null}:x))){
       close("bookingDialog");renderBookings();toast(next==="Completed"?"Consultation marked as completed.":"Booking cancelled. Payment status was not changed.");
     }
   }
@@ -154,16 +173,16 @@
     }
     $("reviewDialogActions").innerHTML=buttons;open("reviewDialog");
   }
-  function moderateReview(id,next){
+  async function moderateReview(id,next){
     const all=reviews();if(!all.some(x=>String(x.id)===String(id)))return toast("Review not found.");
     const now=new Date().toISOString();
-    if(!save("herbora_reviews",all.map(x=>String(x.id)===String(id)?{...x,status:next,moderatedAt:now,moderatedBy:null,updatedAt:now,updatedBy:null}:x)))return;
-    if(next==="rejected")save("herbora_reports",reportRows().map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item));
+    if(!await save("herbora_reviews",all.map(x=>String(x.id)===String(id)?{...x,status:next,moderatedAt:now,moderatedBy:null,updatedAt:now,updatedBy:null}:x)))return;
+    if(next==="rejected")await save("herbora_reports",reportRows().map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item));
     close("reviewDialog");renderReviews();toast(next==="published"?"Review approved and published.":"Review rejected and hidden.");
   }
-  function dismissReport(id){
+  async function dismissReport(id){
     const now=new Date().toISOString(),rows=reportRows();
-    if(save("herbora_reports",rows.map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item))){
+    if(await save("herbora_reports",rows.map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item))){
       close("reviewDialog");renderReviews();toast("Report dismissed. The review remains published.");
     }
   }
@@ -171,21 +190,21 @@
   if(customersPage){
     $("customerSearch").addEventListener("input",renderCustomers);
     ["customerActivityFilter","customerSort"].forEach(id=>$(id).addEventListener("change",renderCustomers));
-    $("refreshCustomers").addEventListener("click",renderCustomers);
+    $("refreshCustomers").addEventListener("click",async()=>{try{await refreshRecords();renderCustomers();}catch(error){toast(error.message||"Unable to refresh customers.");}});
     $("customersTableBody").addEventListener("click",e=>{const b=e.target.closest("[data-view-customer]");if(b)viewCustomer(b.dataset.viewCustomer);});
     renderCustomers();
   }
   if(bookingsPage){
     $("bookingSearch").addEventListener("input",renderBookings);
     ["bookingStatusFilter","bookingTypeFilter","bookingPaymentFilter"].forEach(id=>$(id).addEventListener("change",renderBookings));
-    $("refreshBookings").addEventListener("click",renderBookings);
+    $("refreshBookings").addEventListener("click",async()=>{try{await refreshRecords();renderBookings();}catch(error){toast(error.message||"Unable to refresh bookings.");}});
     $("bookingsTableBody").addEventListener("click",e=>{const b=e.target.closest("[data-view-booking]");if(b)viewBooking(b.dataset.viewBooking);});
-    $("bookingDialogActions").addEventListener("click",e=>{
+    $("bookingDialogActions").addEventListener("click",async e=>{
       const done=e.target.closest("[data-complete-booking]"),cancel=e.target.closest("[data-cancel-booking]");
-      if(done)changeBooking(done.dataset.completeBooking,"Completed");
+      if(done)await changeBooking(done.dataset.completeBooking,"Completed");
       if(cancel){const b=bookings().find(x=>x.ref===cancel.dataset.cancelBooking);if(!b)return;
         const warning=b.paymentStatus==="paid"?" This preview will not process a refund.":"";
-        if(confirm("Cancel this consultation booking?"+warning))changeBooking(b.ref,"Cancelled");}
+        if(confirm("Cancel this consultation booking?"+warning))await changeBooking(b.ref,"Cancelled");}
     });
     renderBookings();
   }
@@ -195,13 +214,13 @@
     select.value=previous;
     $("reviewSearch").addEventListener("input",renderReviews);
     ["reviewStatusFilter","reviewProductFilter","reviewSort"].forEach(id=>$(id).addEventListener("change",renderReviews));
-    $("refreshReviews").addEventListener("click",renderReviews);
+    $("refreshReviews").addEventListener("click",async()=>{try{await refreshRecords();renderReviews();}catch(error){toast(error.message||"Unable to refresh reviews.");}});
     $("reviewsTableBody").addEventListener("click",e=>{const b=e.target.closest("[data-view-review]");if(b)viewReview(b.dataset.viewReview);});
-    $("reviewDialogActions").addEventListener("click",e=>{
+    $("reviewDialogActions").addEventListener("click",async e=>{
       const approve=e.target.closest("[data-approve-review]"),reject=e.target.closest("[data-reject-review]"),keep=e.target.closest("[data-keep-review]");
-      if(approve)moderateReview(approve.dataset.approveReview,"published");
-      if(reject&&confirm("Reject this review and hide it from the storefront?"))moderateReview(reject.dataset.rejectReview,"rejected");
-      if(keep)dismissReport(keep.dataset.keepReview);
+      if(approve)await moderateReview(approve.dataset.approveReview,"published");
+      if(reject&&confirm("Reject this review and hide it from the storefront?"))await moderateReview(reject.dataset.rejectReview,"rejected");
+      if(keep)await dismissReport(keep.dataset.keepReview);
     });
     renderReviews();
   }

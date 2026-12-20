@@ -1,5 +1,5 @@
 /* Simulated payment, order confirmation and customer tracking link */
-(() => {
+(async () => {
   const user = Auth.requireLogin();
   if (!user) return;
   const page = document.getElementById("orderPage");
@@ -8,8 +8,9 @@
   const line = (label, value) =>
     '<div class="d-flex justify-content-between gap-3"><span>' + label + '</span><span>' + value + '</span></div>';
 
-  function render() {
-    const order = Orders.find(ref, user.id);
+  async function render() {
+    page.innerHTML = '<p class="text-center meta py-5">Loading your order…</p>';
+    const order = await HerboraApi.orders.get(ref);
     if (!order) {
       page.innerHTML = '<div class="empty"><h1 class="h3">Order not found</h1><p class="meta">We could not find this order in your account.</p><a class="btn btn-herb px-4" href="account.html">My orders</a></div>';
       return;
@@ -90,17 +91,27 @@
       </div>`;
   }
 
-  page.addEventListener("click", (event) => {
+  page.addEventListener("click", async (event) => {
     if (event.target.closest("[data-print]")) {
       window.print();
       return;
     }
     const button = event.target.closest("[data-pay]");
     if (!button) return;
-    const order = Orders.pay(ref, user.id, button.dataset.pay);
-    if (order?.paymentStatus === "paid") Cart.removeOrdered(order.items);
-    render();
+    button.disabled = true;
+    const originalText = button.textContent;
+    button.textContent = "Processing…";
+    try {
+      const order = await HerboraApi.orders.startPayment(ref, user.id, button.dataset.pay);
+      if (order?.paymentStatus === "paid") await Cart.removeOrdered(order.items);
+      await render();
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Payment action failed", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+    } finally {
+      button.disabled = false;
+      button.textContent = originalText;
+    }
   });
 
-  render();
+  await render();
 })();

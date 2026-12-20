@@ -65,6 +65,15 @@ for (const file of html) {
   if (dataScriptIndex >= 0 && (contractsScriptIndex < 0 || contractsScriptIndex > dataScriptIndex)) {
     errors.push("Canonical contracts must load before data.js in " + relative(file));
   }
+  const repositoryScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/core\/repository\.js$/.test(src));
+  const authScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/auth\.js$/.test(src));
+  const apiScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/api\.js$/.test(src));
+  if (apiScriptIndex >= 0 && (repositoryScriptIndex < 0 || repositoryScriptIndex > apiScriptIndex)) {
+    errors.push("The async API adapter must load after the repository in " + relative(file));
+  }
+  if (apiScriptIndex >= 0 && authScriptIndex >= 0 && authScriptIndex > apiScriptIndex) {
+    errors.push("The async API adapter must load after auth.js when auth.js is present in " + relative(file));
+  }
 
   const references = [
     ...source.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi),
