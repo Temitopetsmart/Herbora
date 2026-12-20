@@ -9,7 +9,9 @@
   user = user || { id: null, name: "", phone: "", email: "", addresses: [] };
   user.addresses = Array.isArray(user.addresses) ? user.addresses : [];
 
-  const initialCartLines = await HerboraApi.cart.items();
+  let initialCartLines = [];
+  try { initialCartLines = await HerboraApi.cart.items(); }
+  catch (error) { page.textContent = error.message || "Your basket could not be loaded. Refresh the page and try again."; return; }
   if (!initialCartLines.length) {
     page.innerHTML = `
       <div class="empty">
