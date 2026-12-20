@@ -12,6 +12,8 @@
       const result = value == null ? fallback : value;
       if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
       if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
+      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
+      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
       return result;
     } catch (error) {
       console.warn("Herbora preview data could not be read:", key, error);

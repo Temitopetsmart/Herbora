@@ -7,6 +7,8 @@ const Store = {
       const result = value == null ? fallback : value;
       if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
       if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
+      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
+      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
       return result;
     } catch {
       return fallback;
@@ -17,6 +19,8 @@ const Store = {
       let persisted = value;
       if (key === "herbora_orders" && Array.isArray(value)) persisted = value.map((order) => HerboraContracts.normaliseOrderDto(order));
       if (key === "herbora_bookings" && Array.isArray(value)) persisted = value.map((booking) => HerboraContracts.normaliseBookingDto(booking));
+      if (key === "herbora_categories" && Array.isArray(value)) persisted = value.map((category) => HerboraContracts.normaliseCategoryDto(category));
+      if (key === "herbora_products" && Array.isArray(value)) persisted = value.map((product) => HerboraContracts.normaliseProductDto(product));
       localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch (error) {

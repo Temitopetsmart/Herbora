@@ -19,9 +19,10 @@
     try {
       const value = JSON.parse(localStorage.getItem(key));
       const result = value == null ? fallback : value;
-      return key === "herbora_orders" && Array.isArray(result)
-        ? result.map((order) => HerboraContracts.orderViewModel(order))
-        : result;
+      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
+      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
+      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
+      return result;
     } catch {
       return fallback;
     }
@@ -29,7 +30,10 @@
   const safeArray = (value) => Array.isArray(value) ? value : [];
   const write = (key, value) => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      let persisted = value;
+      if (key === "herbora_categories" && Array.isArray(value)) persisted = value.map((category) => HerboraContracts.normaliseCategoryDto(category));
+      if (key === "herbora_products" && Array.isArray(value)) persisted = value.map((product) => HerboraContracts.normaliseProductDto(product));
+      localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch {
       notify("Your browser could not save this change. Check available storage space.");
@@ -224,6 +228,7 @@
       slug,
       name,
       category: category.id,
+      categoryId: category.id,
       price: Math.round(price),
       size,
       description: formValues.description.trim(),
