@@ -319,10 +319,10 @@
   });
 
   const findOrderReference = (id) => safeArray(read("herbora_orders", [])).some((order) =>
-    safeArray(order.items).some((item) => Number(item.id) === Number(id))
+    safeArray(order.items).some((item) => String(item.productId ?? item.id) === String(id))
   );
   const hasReviewRecords = (id) => safeArray(read("herbora_reviews", [])).some((review) =>
-    Number(review.productId) === Number(id)
+    String(review.productId) === String(id)
   );
 
   get("productsTableBody")?.addEventListener("click", (event) => {
@@ -331,7 +331,7 @@
     const feature = event.target.closest("[data-feature-product]");
     const remove = event.target.closest("[data-delete-product]");
     if (edit) {
-      const product = products.find((item) => item.id === Number(edit.dataset.editProduct));
+      const product = products.find((item) => String(item.id) === String(edit.dataset.editProduct));
       if (product) openProductDialog(product);
       return;
     }
@@ -352,8 +352,8 @@
       return;
     }
     if (remove) {
-      const id = Number(remove.dataset.deleteProduct);
-      const product = products.find((item) => item.id === id);
+      const id = String(remove.dataset.deleteProduct);
+      const product = products.find((item) => String(item.id) === id);
       if (!product) return;
       if (findOrderReference(id) || hasReviewRecords(id)) {
         notify("This product has order or review history. Mark it out of stock instead to preserve those records.");
@@ -361,7 +361,7 @@
       }
       const accepted = window.confirm('Delete "' + product.name + '" from the catalogue?');
       if (!accepted) return;
-      products = products.filter((item) => item.id !== id);
+      products = products.filter((item) => String(item.id) !== id);
       if (persistProducts()) {
         renderProducts();
         notify("Product removed from the catalogue.");
