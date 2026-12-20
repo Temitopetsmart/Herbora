@@ -441,7 +441,7 @@
       publicContact:{email:String(contact.email??record.email??""),phone:String(contact.phone??record.phone??""),whatsapp:String(contact.whatsapp??record.whatsapp??"")},
       pickup:{address:String(pickup.address??record.address??"Store address to be supplied"),note:String(pickup.note??record.pickupNote??"")},
       delivery:{zones:zones.map(zone=>({state:String(zone.state??""),feeMinor:isMinor(zone.feeMinor)?zone.feeMinor:toMinorUnits(zone.fee??0)??0,etaLabel:String(zone.etaLabel??""),active:zone.active!==false})),freeDeliveryThresholdMinor:freeThresholdMinor},
-      consultation:{days:[...new Set(days.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))],times:[...new Set(times.map(String).filter(time=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)))].sort(),feeMinor,daysAhead:Math.min(90,Math.max(1,Number(consultation.daysAhead??record.daysAhead)||30)),timeZone:"Africa/Lagos"},
+      consultation:{days:[...new Set(days.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))],times:[...new Set(times.map(String).filter(time=>/^([01]\d|2[0-3]):[0-5]\d$/.test(time)))].sort(),feeMinor,daysAhead:Math.min(90,Math.max(1,Number(consultation.daysAhead??record.daysAhead)||30)),timeZone:"Africa/Lagos"},
       currency:"NGN",timeZone:"Africa/Lagos",updatedAt:toIsoUtc(record.updatedAt),updatedBy:record.updatedBy??null
     };
   };
