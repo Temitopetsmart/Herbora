@@ -13,7 +13,7 @@
     const records = Store.read(KEY, []);
     return Array.isArray(records) ? records.filter((review) => review && typeof review === "object") : [];
   };
-  const delivered = () => user && Orders.forUser(user.id).some(o=>["Delivered","Collected"].includes(o.status) && Array.isArray(o.items) && o.items.some(i=>Number(i.id)===Number(product.id)));
+  const delivered = () => user && Orders.forUser(user.id).some(o=>o.paymentStatus === "paid" && ["Delivered","Collected"].includes(o.status) && Array.isArray(o.items) && o.items.some(i=>Number(i.id)===Number(product.id)));
 
   const card = (review) => `
     <div class="col-md-6">
@@ -44,15 +44,15 @@
   function render() {
     selectedRating = 0;
     const mine = saved().filter(r=>r.productId===product.id);
-    const published = [...samples,...mine.filter(r=>r.status==="published")];
-    const visible = [...published,...mine.filter(r=>r.status==="pending" && r.userId===user?.id)];
+    const published = mine.filter(r=>r.status==="published");
+    const visible = [...samples,...published,...mine.filter(r=>r.status==="pending" && r.userId===user?.id)];
     const average = published.reduce((sum,r)=>sum+r.rating,0)/(published.length||1);
     const summary = document.getElementById("ratingSummary");
     if (summary) summary.innerHTML = published.length
       ? `${starRating(average)} <a class="link-herb" href="#reviews">${average.toFixed(1)} (${published.length} ${published.length===1?"review":"reviews"})</a>`
       : '<span class="meta">Be the first to review this product.</span>';
 
-    let form = '<div class="review-gate"><i class="fa-solid fa-bag-shopping"></i><p>You can leave a review after your order of this product has been delivered.</p></div>';
+    let form = '<div class="review-gate"><i class="fa-solid fa-bag-shopping"></i><p>You can leave a review after your paid order of this product has been delivered or collected.</p></div>';
     if (!user) form = `<div class="review-gate"><i class="fa-regular fa-user"></i><p><a class="link-herb" href="auth.html?next=${encodeURIComponent("product.html?slug="+product.slug)}">Log in</a> to review a product you have purchased.</p></div>`;
     else if (mine.some(r=>r.userId===user.id)) form = '<div class="review-gate"><i class="fa-solid fa-circle-check"></i><p>You have already submitted a review for this product.</p></div>';
     else if (delivered()) form = `
