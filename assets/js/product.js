@@ -22,7 +22,7 @@
   let quantity = 1;
 
   const imageMarkup = (image, large = false) =>
-    `<img src="${image.src}" alt="${esc(image.alt)}" loading="${large ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer">` +
+    `<img src="${esc(image.src)}" alt="${esc(image.alt)}" loading="${large ? "eager" : "lazy"}" decoding="async" referrerpolicy="no-referrer">` +
     (image.illustrative ? '<span class="gallery-disclaimer">Illustrative preview</span>' : "");
 
   const related = HERBORA.products
@@ -79,7 +79,7 @@
               ${gallery.map((image, index) => `
                 <button type="button" class="thumb ${index === 0 ? "active" : ""}"
                   data-thumb="${index}" aria-label="${esc(image.label)}" aria-pressed="${index === 0}">
-                  <img src="${image.src}" alt="" loading="lazy" decoding="async">
+                  <img src="${esc(image.src)}" alt="" loading="lazy" decoding="async">
                 </button>
               `).join("")}
             </div>
