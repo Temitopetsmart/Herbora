@@ -65,11 +65,11 @@ These paths define the frontend integration contract only. No PHP route or datab
 
 ### Order and payment contract
 
-- `POST /orders/quote` recalculates line prices, variant availability, delivery fees and totals from server data. Client-supplied totals are never trusted.
+- `POST /orders/quote` recalculates line prices, variant availability, delivery fees and totals from server data. Client-supplied totals are never trusted. The response uses canonical integer minor units (`subtotalMinor`, `deliveryFeeMinor`, `totalMinor`, and each item's `unitPriceMinor`); the adapter converts these to display values for checkout.
 - `POST /orders` accepts an opaque `clientRequestId` for idempotency, contact details, fulfilment details and product/variant quantities. The server revalidates the request and creates the order and stock reservations in one database transaction.
 - Unpaid orders expire after 30 minutes. Expiry is server-enforced and releases reserved stock. Repeated create/payment requests must not reserve stock twice.
 - `PATCH /admin/orders/{reference}/status` accepts a canonical next status, optional location and customer-facing note. The server must validate the state transition and reject fulfilment before payment or direct cancellation of paid orders.
-- `POST /orders/{reference}/payment` creates or reuses a hosted payment session. In HTTP mode, the response may include `checkoutUrl`; the frontend only redirects to an HTTPS Paystack or Flutterwave checkout host. It never sends a client-selected `paid` outcome.
+- `POST /orders/{reference}/payment` creates or reuses a hosted payment session and returns a `checkoutUrl` using HTTPS on an approved Paystack or Flutterwave host. In HTTP mode, the response may include `checkoutUrl`; the frontend only redirects to an HTTPS Paystack or Flutterwave checkout host. It never sends a client-selected `paid` outcome.
 - The provider return page calls `POST /orders/{reference}/payment/verify`. The server independently verifies the transaction with the provider and matches the provider reference, order amount and currency. A signed webhook remains the authoritative asynchronous confirmation path; both paths must be idempotent.
 - `POST /orders/{reference}/cancellation-request` records a customer request before fulfilment. It does not cancel the order or issue a refund; admin approval and provider-verified refund handling remain separate actions.
 - Guest order lookup uses `POST /orders/track` with the unpredictable order reference and checkout phone. The server must rate-limit attempts and apply the agreed verification policy. Do not expose guest order details from a reference-only request.
