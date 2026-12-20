@@ -208,7 +208,7 @@
             <h2 class="modal-title h6">${esc(product.name)}</h2>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
           </div>
-          <div class="modal-body"><img id="productImageModalImage" src="${gallery[0].src}" alt="${esc(gallery[0].alt)}"></div>
+          <div class="modal-body"><img id="productImageModalImage" src="${esc(gallery[0].src)}" alt="${esc(gallery[0].alt)}"></div>
         </div>
       </div>
     </div>
