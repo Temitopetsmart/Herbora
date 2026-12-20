@@ -32,8 +32,9 @@ These decisions guide the frontend preparation and subsequent PHP/MySQL implemen
 - Phase 0: Decisions recorded and approved.
 - Phase 1: Confirmed frontend bug/security fixes and targeted regression checks completed. Full visual and browser-journey QA remains in Phase 8.
 - Phase 2: Canonical data contracts and preview migrations complete.
-- Phase 3: Asynchronous API adapter and controller migration complete on the Phase 3 branch; merge and CI validation pending.
-- Phases 4–8: Not started.
+- Phase 3: Asynchronous API adapter and controller migration merged into main; automated checks passed.
+- Phase 4: Order lifecycle and payment readiness in progress.
+- Phases 5–8: Not started.
 
 
 ## Implementation progress
@@ -41,6 +42,8 @@ These decisions guide the frontend preparation and subsequent PHP/MySQL implemen
 - **Phase 0 — business rules and architecture decisions:** complete and approved.
 - **Phase 1 — confirmed defects and safe-to-fix hazards:** implemented on the stacked audit-fix branch; final review and merge are still pending.
 - **Phase 2 — canonical data contracts and preview migrations:** implemented on the stacked Phase 2 branch. DTO/view-model adapters now cover products and variants, categories, cart lines, orders/payments/tracking, consultations, reviews/reports, users/addresses and public store settings. The preview catalogue seed is consolidated. Automated push and pull-request checks pass.
-- **Phase 3 — asynchronous data-access adapter:** implementation complete on the Phase 3 branch, pending final CI and merge. Storefront product, shop, review and consultation flows, plus admin dashboard, catalogue, orders, customer services and operations, use the Promise-based adapter and await data operations. Catalogue bootstrap loads categories before products and applies public settings. Loading/save failures are surfaced with retry guidance. The local preview repository and preview authentication module remain the only browser-storage implementation details; they are not production-safe. HTTP endpoint definitions remain contracts only until the PHP backend is implemented.
+- **Phase 3 — asynchronous data-access adapter:** complete and merged into main. 28 automated tests passed; 33 JavaScript files and 24 HTML pages passed frontend checks. Storefront product, shop, review and consultation flows, plus admin dashboard, catalogue, orders, customer services and operations, use the Promise-based adapter and await data operations. Catalogue bootstrap loads categories before products and applies public settings. Loading/save failures are surfaced with retry guidance. The local preview repository and preview authentication module remain the only browser-storage implementation details; they are not production-safe. HTTP endpoint definitions remain contracts only until the PHP backend is implemented.
 
-The Phase 2 implementation is still a browser preview. No PHP endpoints, MySQL schema, production authentication or real payment verification have been added.
+- **Phase 4 — order lifecycle and payment readiness:** in progress. The scope includes guest checkout, canonical payment/order states, expiry, hosted-payment handoff and server verification contracts, basket reconciliation, and admin order transitions. All production-sensitive decisions remain server-authoritative.
+
+The storefront and admin remain browser previews until PHP endpoints, MySQL schema, production authentication and real payment verification are implemented.
