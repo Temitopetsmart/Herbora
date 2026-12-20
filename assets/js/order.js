@@ -72,12 +72,14 @@
           <p class="meta">Order number: <strong>${esc(order.ref)}</strong></p>
           <p class="price fs-2">${money(order.total)}</p>
           ${expiry ? '<p class="meta">' + expiry + '</p>' : ""}
-${order.paymentStatus === "processing"
-            ? '<p class="meta">We are checking the payment provider response. Refresh this page to see the latest status.</p><button class="btn btn-outline-herb w-100" data-refresh-payment type="button">Refresh payment status</button>'
-            : isLocal
-              ? '<p class="meta">Preview only. No real money will be taken.</p><button class="btn btn-herb w-100 mb-2" data-pay="paid" type="button">Simulate successful payment</button><button class="btn btn-outline-herb w-100 mb-2" data-pay="failed" type="button">Simulate failed payment</button><button class="btn btn-link link-herb" data-pay="cancelled" type="button">Cancel payment</button>'
-              : '<p class="meta">You will be redirected to the payment provider’s secure hosted checkout.</p><button class="btn btn-herb w-100" data-pay="start" type="button">Continue to secure payment</button>'}
-          ${order.orderStatus === "cancellation_requested" ? '<p class="meta mt-3">Your cancellation request is awaiting store review.</p>' : '<button class="btn btn-link link-herb mt-2" data-request-cancel type="button">Request order cancellation</button>'}
+${order.orderStatus === "cancellation_requested"
+            ? '<p class="meta">Your cancellation request is awaiting store review. Payment actions are paused until the store responds.</p>'
+            : order.paymentStatus === "processing"
+              ? '<p class="meta">We are checking the payment provider response. Refresh this page to see the latest status.</p><button class="btn btn-outline-herb w-100" data-refresh-payment type="button">Refresh payment status</button>'
+              : isLocal
+                ? '<p class="meta">Preview only. No real money will be taken.</p><button class="btn btn-herb w-100 mb-2" data-pay="paid" type="button">Simulate successful payment</button><button class="btn btn-outline-herb w-100 mb-2" data-pay="failed" type="button">Simulate failed payment</button><button class="btn btn-link link-herb" data-pay="cancelled" type="button">Cancel payment</button>'
+                : '<p class="meta">You will be redirected to the payment provider’s secure hosted checkout.</p><button class="btn btn-herb w-100" data-pay="start" type="button">Continue to secure payment</button>'}
+          ${order.orderStatus === "cancellation_requested" ? "" : '<button class="btn btn-link link-herb mt-2" data-request-cancel type="button">Request order cancellation</button>'}
           <p class="small mt-3 mb-0"><a href="cart.html" class="link-herb">Return to your basket</a></p>
         </div>`;
       return;
