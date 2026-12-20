@@ -30,5 +30,5 @@ These decisions guide the frontend preparation and subsequent PHP/MySQL implemen
 ## Roadmap status
 
 - Phase 0: Decisions recorded and approved.
-- Phase 1: Confirmed frontend bug and security fixes in progress.
+- Phase 1: Confirmed frontend bug/security fixes and targeted regression checks completed. Full visual and browser-journey QA remains in Phase 8.
 - Phases 2–8: Not started.
