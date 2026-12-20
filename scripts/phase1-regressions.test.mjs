@@ -87,3 +87,29 @@ test("SweetAlert2 CDN URL is pinned and correctly formed on every HTML page", ()
   }
   assert.ok(found > 0, "At least one page should load the pinned SweetAlert2 dependency");
 });
+
+test("customer and catalogue HTML sinks escape dynamic values", () => {
+  const cart = read("assets/js/cart.js");
+  const checkout = read("assets/js/checkout.js");
+  const product = read("assets/js/product.js");
+  const shop = read("assets/js/shop.js");
+  const reviews = read("assets/js/reviews.js");
+
+  assert.ok(cart.includes('aria-label="View ${esc(p.name)}"'));
+  assert.ok(cart.includes("<strong>${esc(p.name)}</strong>"));
+  assert.ok(cart.includes("${esc(p.size)} &middot;"));
+  assert.ok(cart.includes('aria-label="Remove ${esc(p.name)}"'));
+  assert.ok(checkout.includes("${esc(HERBORA.config.address)}"));
+  assert.ok(checkout.includes("<span>${esc(label)}</span><span>${esc(amount)}</span>"));
+  assert.ok(product.includes('<img src="${esc(image.src)}"'));
+  assert.ok(product.includes('src="${esc(gallery[0].src)}"'));
+  assert.ok(shop.includes('<option value="${esc(c.id)}">${esc(c.name)}</option>'));
+  assert.ok(reviews.includes('data-report="'+esc(review.id)+'"'));
+});
+
+test("sample reviews remain visible but do not affect verified customer ratings", () => {
+  const source = read("assets/js/reviews.js");
+  assert.ok(source.includes('const published = mine.filter(r=>r.status==="published")'));
+  assert.ok(source.includes("const visible = [...samples,...published"));
+  assert.ok(source.includes("Sample reviews are included for demonstration and are not verified customer testimonials."));
+});
