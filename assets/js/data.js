@@ -131,7 +131,8 @@ const money = (amount) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-const findProduct = (id) => HERBORA.products.find((p) => p.id === Number(id));
+const findProduct = (id) => HERBORA.products.find((p) => String(p.id) === String(id));
+const moneyMinor = (amountMinor) => HerboraContracts.formatMoneyMinor(amountMinor, HERBORA.config.locale, HERBORA.config.currency);
 
 /* ===== Phase 2 data ===== */
 HERBORA.products.push(

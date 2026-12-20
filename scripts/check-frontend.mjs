@@ -52,6 +52,13 @@ for (const file of html) {
     errors.push("Floating SweetAlert2 major-version CDN reference in " + relative(file) + ".");
   }
 
+  const scriptSources = [...source.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+  const dataScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/data\.js$/.test(src));
+  const contractsScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/core\/contracts\.js$/.test(src));
+  if (dataScriptIndex >= 0 && (contractsScriptIndex < 0 || contractsScriptIndex > dataScriptIndex)) {
+    errors.push("Canonical contracts must load before data.js in " + relative(file));
+  }
+
   const references = [
     ...source.matchAll(/\b(?:src|href)\s*=\s*["']([^"']+)["']/gi),
   ].map((match) => match[1]);
