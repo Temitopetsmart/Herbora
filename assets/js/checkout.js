@@ -1,9 +1,13 @@
 /* Checkout: contact, fulfilment, address, review, payment choice */
 (async () => {
-  let user = Auth.requireLogin();
-  if (!user) return;
   const page = document.getElementById("checkoutPage");
+  if (!page) return;
   const $ = (id) => document.getElementById(id);
+  let user = null;
+  try { user = await HerboraApi.auth.current(); }
+  catch (error) { if (error.status !== 401) { page.textContent = error.message || "Checkout is temporarily unavailable. Please try again."; return; } }
+  user = user || { id: null, name: "", phone: "", email: "", addresses: [] };
+  user.addresses = Array.isArray(user.addresses) ? user.addresses : [];
 
   const initialCartLines = await HerboraApi.cart.items();
   if (!initialCartLines.length) {
@@ -34,6 +38,7 @@
         <div class="row g-3 mb-4">
           ${input("name", "Full name", "text", user.name, 'minlength="2" maxlength="60" autocomplete="name"')}
           ${input("phone", "Phone number", "tel", user.phone, 'pattern="\\+?[0-9 \\-]{7,16}" maxlength="16" autocomplete="tel"')}
+          ${input("email", "Email address", "email", user.email, 'maxlength="120" autocomplete="email"')}
         </div>
 
         <h2 class="h4">2. Fulfilment</h2>
@@ -65,8 +70,8 @@
 
         <h2 class="h4">4. Payment method</h2>
         <div class="d-flex flex-wrap gap-2">
-          ${radio("payWith", "Card", "Card (simulated)", true)}
-          ${radio("payWith", "Bank transfer", "Bank transfer (simulated)", false)}
+          ${radio("payWith", "Card", "Card", true)}
+          ${radio("payWith", "Bank transfer", "Bank transfer", false)}
         </div>
       </form>
 
@@ -84,6 +89,7 @@
   const form = $("checkoutForm");
   const method = () => form.elements.method.value;
   const submitButton = page.querySelector('button[form="checkoutForm"]');
+  const clientRequestId = crypto.randomUUID();
 
   const line = (label, amount) =>
     `<div class="d-flex justify-content-between gap-3"><span>${esc(label)}</span><span>${esc(amount)}</span></div>`;
@@ -127,7 +133,8 @@
     if (
       !form.checkValidity() ||
       (address && (!address.area || !address.street)) ||
-      !$("name").value.trim()
+      !$("name").value.trim() ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("email").value.trim())
     ) {
       form.classList.add("was-validated");
       Swal.fire({
@@ -138,32 +145,32 @@
       });
       return;
     }
-    if (
-      address &&
-      $("saveAddress").checked &&
-      !user.addresses.some(
-        (a) => a.street === address.street && a.state === address.state,
-      )
-    ) {
-      user = await HerboraApi.auth.update({ addresses: [...user.addresses, address] });
-    }
+    if (submitButton) { submitButton.disabled = true; submitButton.textContent = "Creating order…"; }
     try {
+      if (user.id && address && $("saveAddress")?.checked && !user.addresses.some((a) => a.street === address.street && a.state === address.state)) {
+        user = await HerboraApi.auth.update({ addresses: [...user.addresses, address] });
+      }
       const lines = await HerboraApi.cart.items();
+      const quote = await HerboraApi.orders.quote(lines, method(), address?.state || "");
+      if (!lines.length || quote.items.length !== lines.length || !Number.isFinite(Number(quote.total)) || quote.total <= 0 || quote.fee === null) {
+        throw new Error("Your basket, stock or delivery details have changed. Review your order and try again.");
+      }
       const order = await HerboraApi.orders.create({
         lines,
         method: method(),
         address,
         payWith: form.elements.payWith.value,
+        clientRequestId,
         contact: {
           name: $("name").value.trim(),
           phone: $("phone").value.trim(),
-          email: user.email,
+          email: $("email").value.trim().toLowerCase(),
         },
       });
       if (!order?.ref) throw new Error("The order could not be created. Please try again.");
-      location.href = `order.html?ref=${order.ref}`;
+      location.href = `order.html?ref=${encodeURIComponent(order.ref)}`;
     } catch (error) {
-      if (submitButton) submitButton.disabled = false;
+      if (submitButton) { submitButton.disabled = false; submitButton.textContent = "Continue to payment"; }
       Swal.fire({ icon: "error", title: "Unable to create your order", text: error.message || "Please review your basket and try again.", confirmButtonColor: "#153D2C" });
     }
   });
