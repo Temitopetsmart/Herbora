@@ -1,5 +1,5 @@
 /* Customer order lookup by reference and phone number */
-(() => {
+(async () => {
   const page = document.getElementById("trackPage");
   const form = document.getElementById("trackForm");
   const result = document.getElementById("trackingResult");
@@ -11,9 +11,9 @@
   const phoneInput = document.getElementById("trackingPhone");
   refInput.value = requestedRef;
 
-  const currentUser = Auth.user();
+  const currentUser = await HerboraApi.auth.current();
   if (requestedRef && currentUser) {
-    const ownOrder = Orders.find(requestedRef, currentUser.id);
+    const ownOrder = await HerboraApi.orders.get(requestedRef);
     if (ownOrder) {
       phoneInput.value = ownOrder.contact?.phone || currentUser.phone || "";
       showOrder(ownOrder);
@@ -32,7 +32,7 @@
     `;
   }
 
-  form.addEventListener("submit", (event) => {
+  form.addEventListener("submit", async (event) => {
     event.preventDefault();
     const reference = refInput.value.trim().toUpperCase();
     const phone = phoneInput.value.trim();
@@ -42,12 +42,20 @@
       return;
     }
 
-    const order = Orders.lookup(reference, phone);
-    if (!order) {
-      result.innerHTML = '<div class="tracking-lookup-message error">We could not find an order matching those details in this browser. Check the order number and phone number, or sign in to the account used for checkout.</div>';
-      return;
+    const submitButton = form.querySelector('[type="submit"]');
+    if (submitButton) submitButton.disabled = true;
+    result.innerHTML = '<div class="tracking-lookup-message">Looking up your order…</div>';
+    try {
+      const order = await HerboraApi.orders.track(reference, phone);
+      if (!order) {
+        result.innerHTML = '<div class="tracking-lookup-message error">We could not find an order matching those details. Check the order number and phone number, then try again.</div>';
+        return;
+      }
+      showOrder(order);
+    } catch (error) {
+      result.innerHTML = '<div class="tracking-lookup-message error">' + esc(error.message || "We could not look up this order. Please try again.") + '</div>';
+    } finally {
+      if (submitButton) submitButton.disabled = false;
     }
-
-    showOrder(order);
   });
 })();

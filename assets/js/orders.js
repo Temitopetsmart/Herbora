@@ -1,8 +1,8 @@
 /* Browser-only order model for the Herbora preview. Replace with a server API before launch. */
 const Orders = (() => {
   const KEY = "herbora_orders";
-  const all = () => {
-    const records = Store.read(KEY, []);
+  const all = async () => {
+    const records = await HerboraApi.read(KEY, []);
     return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
   };
   const code = (prefix) => prefix + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
@@ -23,7 +23,7 @@ const Orders = (() => {
     return { items, subtotal, fee, total: subtotal + (fee || 0) };
   };
 
-  const place = (userId, { lines, method, address, contact, payWith }) => {
+  const place = async (userId, { lines, method, address, contact, payWith }) => {
     if (!userId) throw new Error("Please log in before placing an order.");
     if (!Array.isArray(lines) || !lines.length) throw new Error("Your basket is empty.");
     if (!["delivery", "pickup"].includes(method)) throw new Error("Choose a valid fulfilment method.");
@@ -34,7 +34,7 @@ const Orders = (() => {
       throw new Error("Enter a complete delivery address.");
     }
     if (!["Card", "Bank transfer"].includes(payWith)) throw new Error("Choose a valid payment method.");
-    const orders = all();
+    const orders = await all();
     const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid" && order.status !== "Cancelled");
     const created = new Date().toISOString();
     const quoteData = quote(lines, method, address?.state);
@@ -80,24 +80,24 @@ const Orders = (() => {
       createdBy: String(userId),
       updatedBy: null,
     };
-    Store.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
+    await HerboraApi.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
     return order;
   };
 
-  const forUser = (userId) => all()
+  const forUser = async (userId) => (await all())
     .filter((order) => order.userId === userId)
     .sort((a, b) => new Date(b.created) - new Date(a.created));
 
-  const find = (ref, userId) =>
-    all().find((order) => order.ref === ref && order.userId === userId) || null;
+  const find = async (ref, userId) =>
+    (await all()).find((order) => order.ref === ref && order.userId === userId) || null;
 
   const normalisePhone = (value) => String(value || "").replace(/\D/g, "");
-  const lookup = (ref, phone) => {
+  const lookup = async (ref, phone) => {
     const requestedRef = String(ref || "").trim().toUpperCase();
     const requestedPhone = normalisePhone(phone);
     if (!requestedRef || requestedPhone.length < 7) return null;
 
-    return all().find((order) => {
+    return (await all()).find((order) => {
       const savedPhone = normalisePhone(order.contact?.phone);
       return order.ref === requestedRef &&
         savedPhone.length >= 7 &&
@@ -105,8 +105,8 @@ const Orders = (() => {
     }) || null;
   };
 
-  const pay = (ref, userId, outcome) => {
-    const order = find(ref, userId);
+  const pay = async (ref, userId, outcome) => {
+    const order = await find(ref, userId);
     if (!order || order.paymentStatus === "paid" || order.status === "Cancelled") return order;
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
@@ -138,7 +138,8 @@ const Orders = (() => {
       order.tracking.events.push({ status: "Confirmed", note, location: null, timestamp: order.updated });
     }
 
-    Store.write(KEY, all().map((item) => item.ref === ref ? order : item));
+    const orders = await all();
+    await HerboraApi.write(KEY, orders.map((item) => item.ref === ref ? order : item));
     return order;
   };
 

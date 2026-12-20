@@ -1,8 +1,6 @@
 /* Guest cart. Only id and quantity are stored; prices always come from the catalogue. */
 const Cart = (() => {
   const MAX = 20;
-  const GUEST = "herbora_cart";
-  const KEY = Auth.user() ? `herbora_cart_${Auth.user().id}` : GUEST;
   const variantFor = (product, variantId) => product?.variants?.find((variant) => String(variant.id) === String(variantId)) || product?.variants?.find((variant) => variant.isAvailable) || product?.variants?.[0] || null;
   const availableQty = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? MAX : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
   const normaliseLine = (line) => {
@@ -10,90 +8,53 @@ const Cart = (() => {
     const productId = String(line.productId ?? line.id ?? "").trim();
     const product = findProduct(productId);
     const variant = variantFor(product, line.variantId);
-    if (!product || product.status === "archived") return;
     const limit = Math.min(MAX, availableQty(variant));
     if (!product || product.status === "archived" || !variant || limit < 1) return null;
     return { id: productId, productId, variantId: String(variant.id), qty: Math.min(Number(line.qty), limit) };
   };
 
-  const read = (key) => {
-    try {
-      const saved = JSON.parse(localStorage.getItem(key));
-      return Array.isArray(saved) ? saved.map(normaliseLine).filter(Boolean) : [];
-    } catch {
-      return [];
-    }
+  let items = [];
+  const refresh = async () => {
+    const records = await HerboraApi.cart.items();
+    items = Array.isArray(records) ? records.map(normaliseLine).filter(Boolean) : [];
+    render();
+    return items;
   };
-
-  // Safety net: a basket left from before login always joins the account basket
-  if (KEY !== GUEST) {
-    const leftover = read(GUEST);
-    if (leftover.length) {
-      const own = read(KEY);
-      leftover.forEach((g) => {
-        const line = own.find((i) => i.id === g.id);
-        if (line) line.qty = Math.max(line.qty, g.qty);
-        else own.push(g);
-      });
-      try {
-        localStorage.setItem(KEY, JSON.stringify(own.map(({ productId, variantId, qty }) => ({ productId, variantId, qty }))));
-        localStorage.removeItem(GUEST);
-      } catch {
-        /* storage unavailable */
-      }
-    }
-  }
-
-  const load = () => read(KEY);
-
-  let items = load();
-
-  const save = () => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty }))));
-      render();
-      return true;
-    } catch (error) {
-      console.error("Herbora basket could not be saved.", error);
-      Swal.fire({
-        icon: "error",
-        title: "Basket not saved",
-        text: "Your browser could not save this change. Check available storage and try again.",
-        confirmButtonColor: "#153D2C",
-      });
-      return false;
-    }
-  };
-
-  const add = (id, qty = 1, variantId = null) => {
+  const ready = refresh().catch((error) => {
+    const body = document.getElementById("cartBody");
+    if (body) body.textContent = error.message || "Your basket could not be loaded. Please refresh and try again.";
+    return [];
+  });
+  const add = async (id, qty = 1, variantId = null) => {
+    await ready;
     const product = findProduct(id);
     const variant = variantFor(product, variantId);
     const amount = Number(qty);
-    const limit = Math.min(MAX, availableQty(variant));
-    if (!product || product.status === "archived" || !variant || limit < 1 || !Number.isInteger(amount) || amount < 1) return false;
-    const productId = String(product.id);
-    const line = items.find((item) => item.productId === productId && item.variantId === String(variant.id));
-    const current = line ? line.qty : 0;
-    if (current >= limit) {
-      Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: "Only " + limit + " available", showConfirmButton: false, timer: 1800 });
+    if (!product || product.status === "archived" || !variant || !Number.isInteger(amount) || amount < 1) return false;
+    try {
+      const result = await HerboraApi.cart.add(product.id, amount, variant.id);
+      await refresh();
+      if (result === false || result?.ok === false) {
+        Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: "Only " + (result?.limit || availableQty(variant)) + " available", showConfirmButton: false, timer: 1800 });
+        return false;
+      }
+      Swal.fire({
+        toast: true,
+        position: "bottom-end",
+        icon: "success",
+        text: result?.capped ? "Added " + product.name + " (maximum " + result.limit + ")" : product.name + " added",
+        showConfirmButton: false,
+        timer: 1800,
+      });
+      return true;
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Basket not updated", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
       return false;
     }
-    const nextQty = Math.min(current + amount, limit);
-    if (line) line.qty = nextQty;
-    else items.push({ id: productId, productId, variantId: String(variant.id), qty: nextQty });
-    if (!save()) return false;
-    Swal.fire({
-      toast: true,
-      position: "bottom-end",
-      icon: "success",
-      text: nextQty < current + amount ? "Added " + product.name + " (maximum " + limit + ")" : product.name + " added",
-      showConfirmButton: false,
-      timer: 1800,
-    });
-    return true;
   };
 
-  const change = (id, step, variantId) => {
+  const change = async (id, step, variantId) => {
+    await ready;
     const line = items.find((item) => item.productId === String(id) && item.variantId === String(variantId));
     if (!line || ![-1, 1].includes(Number(step))) return;
     const product = findProduct(line.productId);
@@ -103,14 +64,22 @@ const Cart = (() => {
       Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: "Only " + limit + " available", showConfirmButton: false, timer: 1800 });
       return;
     }
-    line.qty = Math.min(line.qty + Number(step), limit);
-    if (line.qty < 1) items = items.filter((item) => item !== line);
-    save();
+    try {
+      await HerboraApi.cart.update(line.productId, line.variantId, Math.max(0, Math.min(line.qty + Number(step), limit)));
+      await refresh();
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Basket not updated", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+    }
   };
 
-  const remove = (id, variantId) => {
-    items = items.filter((item) => !(item.productId === String(id) && item.variantId === String(variantId)));
-    save();
+  const remove = async (id, variantId) => {
+    await ready;
+    try {
+      await HerboraApi.cart.remove(String(id), String(variantId));
+      await refresh();
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Item could not be removed", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+    }
   };
 
   const clear = async () => {
@@ -123,8 +92,9 @@ const Cart = (() => {
       confirmButtonColor: "#153D2C",
     });
     if (answer.isConfirmed) {
-      items = [];
-      save();
+      await ready;
+      await HerboraApi.cart.clear();
+      await refresh();
     }
   };
 
@@ -201,41 +171,35 @@ const Cart = (() => {
       : emptyState();
   }
 
-  document.addEventListener("click", (e) => {
+  document.addEventListener("click", async (e) => {
     const el = e.target.closest(
       "[data-add], [data-qty], [data-remove], [data-clear]",
     );
     if (!el) return;
-    if (el.dataset.add) add(el.dataset.add);
+    if (el.dataset.add) await add(el.dataset.add);
     else if (el.dataset.qty)
-      change(el.dataset.id, Number(el.dataset.qty), el.dataset.variantId);
-    else if (el.dataset.remove) remove(el.dataset.remove, el.dataset.variantId);
-    else clear();
+      await change(el.dataset.id, Number(el.dataset.qty), el.dataset.variantId);
+    else if (el.dataset.remove) await remove(el.dataset.remove, el.dataset.variantId);
+    else await clear();
   });
 
-  // Keep several open tabs in sync
-  window.addEventListener("storage", (e) => {
-    if (e.key === KEY) {
-      items = load();
-      render();
-    }
+  // Keep several open tabs in sync when using the local preview driver.
+  window.addEventListener("storage", (event) => {
+    if (event.key && event.key.startsWith("herbora_cart")) refresh().catch(() => {});
   });
 
   // Used by checkout and payment
-  const removeOrdered = (ordered) => {
-    const lines = Array.isArray(ordered) ? ordered : [];
-    items = items.map((item) => {
-      const orderedQty = lines.filter((line) => {
-        const productId = String(line.productId ?? line.id ?? "");
-        const product = findProduct(productId);
-        const variant = variantFor(product, line.variantId);
-        return productId === item.productId && String(variant?.id || "") === item.variantId;
-      }).reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
-      return { ...item, qty: item.qty - orderedQty };
-    }).filter((item) => item.qty > 0);
-    save();
+  const removeOrdered = async (ordered) => {
+    await ready;
+    try {
+      await HerboraApi.cart.removeOrdered(ordered);
+      await refresh();
+      return true;
+    } catch (error) {
+      Swal.fire({ icon: "error", title: "Basket could not be updated", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+      return false;
+    }
   };
 
-  render();
-  return { add, removeOrdered, items: () => items.map((i) => ({ ...i })) };
+  return { add, removeOrdered, items: () => items.map((i) => ({ ...i })), ready, refresh };
 })();

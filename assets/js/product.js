@@ -1,6 +1,13 @@
 /* Product detail page: image gallery, quantity, basket and related products */
-(() => {
+(async () => {
   const page = document.getElementById("productPage");
+  if (!page) return;
+  try {
+    await HerboraApi.bootstrap();
+  } catch (error) {
+    page.textContent = error.message || "The product catalogue is temporarily unavailable. Please refresh and try again.";
+    return;
+  }
   const slug = new URLSearchParams(location.search).get("slug");
   const product = HERBORA.products.find((item) => item.slug === slug && item.status !== "archived");
 
@@ -34,17 +41,13 @@
     .filter((item) => item.status !== "archived" && item.category === product.category && item.id !== product.id)
     .slice(0, 4);
 
-  const recentKey = "herbora_recent";
   let recent = [];
   try {
-    const saved = JSON.parse(localStorage.getItem(recentKey));
+    const saved = await HerboraApi.read("herbora_recent", []);
     if (Array.isArray(saved)) recent = saved;
-    localStorage.setItem(
-      recentKey,
-      JSON.stringify([product.id, ...recent.filter((id) => id !== product.id)].slice(0, 5)),
-    );
-  } catch {
-    /* Browser storage may be unavailable. */
+    await HerboraApi.write("herbora_recent", [product.id, ...recent.filter((id) => String(id) !== String(product.id))].slice(0, 5));
+  } catch (error) {
+    console.warn("Recently viewed products could not be saved.", error);
   }
 
   const recentlyViewed = recent
@@ -216,7 +219,7 @@
     }
   });
 
-  page.addEventListener("click", (event) => {
+  page.addEventListener("click", async (event) => {
     const thumb = event.target.closest("[data-thumb]");
     if (thumb) {
       showImage(Number(thumb.dataset.thumb));
@@ -230,8 +233,19 @@
       return;
     }
 
-    if (event.target.closest("#addToCart") && selectedVariant) {
-      Cart.add(product.id, quantity, selectedVariant.id);
+    const addButton = event.target.closest("#addToCart");
+    if (addButton && selectedVariant) {
+      addButton.disabled = true;
+      const originalText = addButton.textContent;
+      addButton.textContent = "Adding…";
+      try {
+        await Cart.add(product.id, quantity, selectedVariant.id);
+      } catch (error) {
+        Swal.fire({ icon: "error", title: "Could not add this item", text: error.message || "Please try again.", confirmButtonColor: "#153D2C" });
+      } finally {
+        addButton.disabled = false;
+        addButton.textContent = originalText;
+      }
     }
 
     if (event.target.closest("#zoomImage")) {

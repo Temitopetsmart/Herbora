@@ -1,5 +1,5 @@
 /* Herbora Phase 5 operations. Local preview only; never treat this as production access control. */
-(() => {
+(async () => {
   "use strict";
   if (sessionStorage.getItem("herbora_admin_preview_session") !== "active") {
     location.replace("login.html"); return;
@@ -11,8 +11,14 @@
   if(!reportsPage&&!settingsPage&&!accessPage)return;
   const $=id=>document.getElementById(id);
   const arr=x=>Array.isArray(x)?x:[];
-  const read=(key,fallback=[])=>{try{const value=JSON.parse(localStorage.getItem(key))??fallback;if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));if(key==="herbora_categories"&&Array.isArray(value))return value.map(category=>HerboraContracts.categoryViewModel(category));if(key==="herbora_products"&&Array.isArray(value))return value.map(product=>HerboraContracts.productViewModel(product,HERBORA.categories));if(key==="herbora_users"&&Array.isArray(value))return value.map(user=>HerboraContracts.userViewModel(user));if(key==="herbora_store_settings"&&value&&typeof value==="object")return HerboraContracts.settingsViewModel(value);return value;}catch{return fallback;}};
-  const save=(key,value)=>{try{const persisted=key==="herbora_store_settings"?HerboraContracts.normaliseSettingsDto(value):value;localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this change.");return false;}};
+  try { await HerboraApi.bootstrap(); }
+  catch(error) { const main=document.querySelector("main")||document.body;main.textContent=error.message||"Admin data is temporarily unavailable. Please refresh and try again.";return; }
+  const cache=new Map();
+  const keys=["herbora_orders","herbora_bookings","herbora_categories","herbora_products","herbora_users","herbora_store_settings","herbora_admin_team","herbora_launch_checklist","herbora_reviews","herbora_reports"];
+  try { const values=await Promise.all(keys.map(key=>HerboraApi.admin.read(key,key==="herbora_store_settings"?{}:[])));keys.forEach((key,index)=>cache.set(key,values[index])); }
+  catch(error) { const main=document.querySelector("main")||document.body;main.textContent=error.message||"Admin records could not be loaded. Please refresh and try again.";return; }
+  const read=(key,fallback=[])=>cache.has(key)?cache.get(key):fallback;
+  const save=async(key,value)=>{try{cache.set(key,await HerboraApi.admin.write(key,value));return true;}catch(error){toast(error.message||"The browser could not save this change.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
   const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
@@ -142,7 +148,7 @@
     if(digits.length===11&&digits.startsWith("0"))digits="234"+digits.slice(1);
     return digits;
   }
-  function saveSettings(event){
+  async function saveSettings(event){
     event.preventDefault();
     const form=$("storeSettingsForm");if(!form.checkValidity()){form.reportValidity();return;}
     const storeName=$("settingName").value.trim(),email=$("settingEmail").value.trim();
@@ -158,14 +164,14 @@
     const fee=Number($("settingPaidFee").value),daysAhead=Number($("settingDaysAhead").value);
     if(!Number.isFinite(fee)||fee<0||!Number.isInteger(daysAhead)||daysAhead<1||daysAhead>90)return toast("Check the consultation fee and booking window.");
     const value={storeName,email,phone,whatsapp,address,consultDays:days,consultTimes:times,paidFee:fee,daysAhead};
-    if(save("herbora_store_settings",value)){
+    if(await save("herbora_store_settings",value)){
       Object.assign(HERBORA.config,HerboraContracts.settingsViewModel(value),{name:storeName});
       toast("Store settings saved for this browser.");
     }
   }
-  function resetSettings(){
+  async function resetSettings(){
     if(!confirm("Restore the sample store settings in this browser?"))return;
-    localStorage.removeItem("herbora_store_settings");
+    if(!await save("herbora_store_settings",{}))return;
     Object.assign(HERBORA.config,HerboraContracts.settingsViewModel({}),{name:"Herbora"});
     applySettingsToForm();toast("Demo settings restored.");
   }
@@ -208,19 +214,19 @@
     $("launchProgress").textContent=count+"/"+total;$("launchSummary").textContent=count===0?"No launch checks completed.":count+" of "+total+" checks marked complete.";
     $("launchStatus").textContent=count===total?"Checklist marked complete":"Not verified";
   }
-  function addTeam(event){
+  async function addTeam(event){
     event.preventDefault();const name=$("teamName").value.trim(),email=$("teamEmail").value.trim().toLowerCase(),role=$("teamRole").value;
     if(!name||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))return toast("Enter a name and valid email address.");
     const team=arr(read("herbora_admin_team"));
     if(team.some(item=>item.email.toLowerCase()===email))return toast("This email already has a team entry.");
-    if(save("herbora_admin_team",[...team,{id:crypto.randomUUID(),name,email,role,status:"planned",createdAt:new Date().toISOString()}])){
+    if(await save("herbora_admin_team",[...team,{id:crypto.randomUUID(),name,email,role,status:"planned",createdAt:new Date().toISOString()}])){
       $("teamForm").reset();close("teamDialog");renderTeam();toast("Team entry saved. No invitation was sent.");
     }
   }
-  function removeTeam(id){
+  async function removeTeam(id){
     const team=arr(read("herbora_admin_team")),member=team.find(x=>x.id===id);if(!member)return;
     if(!confirm("Remove the planned team entry for "+member.name+"?"))return;
-    if(save("herbora_admin_team",team.filter(x=>x.id!==id))){renderTeam();toast("Team entry removed.");}
+    if(await save("herbora_admin_team",team.filter(x=>x.id!==id))){renderTeam();toast("Team entry removed.");}
   }
 
   if(reportsPage){
@@ -237,16 +243,16 @@
     renderTeam();renderPermissions();renderChecklist();
     $("addTeamMember").addEventListener("click",()=>open("teamDialog"));
     $("teamForm").addEventListener("submit",addTeam);
-    $("teamTableBody").addEventListener("click",event=>{const button=event.target.closest("[data-remove-team]");if(button)removeTeam(button.dataset.removeTeam);});
-    $("launchChecklist").addEventListener("change",event=>{
+    $("teamTableBody").addEventListener("click",async event=>{const button=event.target.closest("[data-remove-team]");if(button)await removeTeam(button.dataset.removeTeam);});
+    $("launchChecklist").addEventListener("change",async event=>{
       const checkbox=event.target.closest("[data-launch-check]");if(!checkbox)return;
       const saved=read("herbora_launch_checklist",{});
       saved[checkbox.dataset.launchCheck]=checkbox.checked;
-      if(save("herbora_launch_checklist",saved))renderChecklist();
+      if(await save("herbora_launch_checklist",saved))renderChecklist();
     });
-    $("resetLaunchChecklist").addEventListener("click",()=>{
+    $("resetLaunchChecklist").addEventListener("click",async()=>{
       if(!confirm("Clear the production readiness checklist?"))return;
-      localStorage.removeItem("herbora_launch_checklist");renderChecklist();
+      if(await save("herbora_launch_checklist",{}))renderChecklist();
     });
   }
   document.addEventListener("click",event=>{const button=event.target.closest("[data-close-dialog]");if(button)close(button.dataset.closeDialog);});

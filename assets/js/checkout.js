@@ -1,11 +1,12 @@
 /* Checkout: contact, fulfilment, address, review, payment choice */
-(() => {
-  const user = Auth.requireLogin();
+(async () => {
+  let user = Auth.requireLogin();
   if (!user) return;
   const page = document.getElementById("checkoutPage");
   const $ = (id) => document.getElementById(id);
 
-  if (!Cart.items().length) {
+  const initialCartLines = await HerboraApi.cart.items();
+  if (!initialCartLines.length) {
     page.innerHTML = `
       <div class="empty">
         <i class="fa-solid fa-bag-shopping"></i>
@@ -82,13 +83,19 @@
   AddressForm.bind();
   const form = $("checkoutForm");
   const method = () => form.elements.method.value;
+  const submitButton = page.querySelector('button[form="checkoutForm"]');
 
   const line = (label, amount) =>
     `<div class="d-flex justify-content-between gap-3"><span>${esc(label)}</span><span>${esc(amount)}</span></div>`;
 
-  const review = () => {
-    const q = Orders.quote(Cart.items(), method(), $("state").value);
-    $("review").innerHTML =
+  const review = async () => {
+    const reviewElement = $("review");
+    if (submitButton) submitButton.disabled = true;
+    reviewElement.textContent = "Updating your order summary…";
+    try {
+      const lines = await HerboraApi.cart.items();
+      const q = await HerboraApi.orders.quote(lines, method(), $("state").value);
+      reviewElement.innerHTML =
       q.items
         .map((i) => line(`${i.name} × ${i.qty}`, money(i.price * i.qty)))
         .join("") +
@@ -97,19 +104,24 @@
       line("Delivery fee", q.fee === null ? "Choose a state" : money(q.fee)) +
       `<div class="fs-5 fw-bold my-2">${line("Total", money(q.total))}</div>` +
       `<p class="meta">Sample fees. Free delivery from ${money(Delivery.freeOver)}.</p>`;
+      if (submitButton) submitButton.disabled = !lines.length || q.items.length !== lines.length;
+    } catch (error) {
+      reviewElement.innerHTML = `<p class="text-danger mb-0">${esc(error.message || "Unable to refresh the order summary. Please try again.")}</p>`;
+      if (submitButton) submitButton.disabled = true;
+    }
   };
 
-  form.addEventListener("change", (e) => {
+  form.addEventListener("change", async (e) => {
     if (e.target.id === "saved")
       AddressForm.fill(user.addresses[e.target.value]);
     const pickup = method() === "pickup";
     $("deliveryFields").classList.toggle("d-none", pickup);
     $("deliveryFields").disabled = pickup; // disabled fields are not validated
     $("pickupInfo").classList.toggle("d-none", !pickup);
-    review();
+    await review();
   });
 
-  form.addEventListener("submit", (e) => {
+  form.addEventListener("submit", async (e) => {
     e.preventDefault();
     const address = method() === "delivery" ? AddressForm.read() : null;
     if (
@@ -133,11 +145,12 @@
         (a) => a.street === address.street && a.state === address.state,
       )
     ) {
-      Auth.update({ addresses: [...user.addresses, address] });
+      user = await HerboraApi.auth.update({ addresses: [...user.addresses, address] });
     }
     try {
-      const order = Orders.place(user.id, {
-        lines: Cart.items(),
+      const lines = await HerboraApi.cart.items();
+      const order = await HerboraApi.orders.create({
+        lines,
         method: method(),
         address,
         payWith: form.elements.payWith.value,
@@ -147,11 +160,13 @@
           email: user.email,
         },
       });
+      if (!order?.ref) throw new Error("The order could not be created. Please try again.");
       location.href = `order.html?ref=${order.ref}`;
     } catch (error) {
+      if (submitButton) submitButton.disabled = false;
       Swal.fire({ icon: "error", title: "Unable to create your order", text: error.message || "Please review your basket and try again.", confirmButtonColor: "#153D2C" });
     }
   });
 
-  review();
+  await review();
 })();

@@ -1,5 +1,5 @@
 /* Login, registration and password-reset preview */
-(() => {
+(async () => {
   "use strict";
   const box = document.getElementById("authBox");
   if (!box) return;
@@ -9,7 +9,16 @@
   const mode = ["register", "forgot"].includes(requestedMode) ? requestedMode : "login";
   const link = (value) => "auth.html?mode=" + value + "&next=" + encodeURIComponent(next);
 
-  if (Auth.user()) {
+  let currentUser = null;
+  try {
+    currentUser = await HerboraApi.auth.current();
+  } catch (error) {
+    if (error.status !== 401) {
+      box.textContent = error.message || "Unable to connect to the account service. Please refresh and try again.";
+      return;
+    }
+  }
+  if (currentUser) {
     location.replace(next);
     return;
   }
@@ -97,8 +106,8 @@
     submit.disabled = true;
     submit.textContent = mode === "login" ? "Signing in…" : "Creating account…";
     try {
-      if (mode === "login") await Auth.login(value("email"), value("password"));
-      else await Auth.register({
+      if (mode === "login") await HerboraApi.auth.login({ email: value("email"), password: value("password") });
+      else await HerboraApi.auth.register({
         name: value("name"),
         email: value("email"),
         phone: value("phone"),
