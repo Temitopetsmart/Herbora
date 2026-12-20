@@ -192,6 +192,7 @@
     };
   };
 
+  const normaliseCode = value => String(value??"").trim().toLowerCase().replaceAll("-","_");
   const CONSULTATION_STATUS_LABELS = Object.freeze({
     held:"Awaiting payment",pending_payment:"Awaiting payment",confirmed:"Confirmed",
     completed:"Completed",cancelled:"Cancelled",expired:"Expired"
