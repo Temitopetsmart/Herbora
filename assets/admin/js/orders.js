@@ -219,7 +219,7 @@
       : (typeof HERBORA !== "undefined" ? HERBORA.config.address : "Store pickup location to be confirmed");
     const next = nextMilestone(order);
     const items = safeArray(order.items);
-    const canCancel = order.paymentStatus !== "paid" && order.status !== "Cancelled";
+    const canCancel = order.paymentStatus !== "paid" && !["Cancelled", "Expired"].includes(order.status);
     get("orderDialogTitle").textContent = order.ref || "Order details";
     get("orderDialogSubtitle").textContent = "Placed " + dateTime(order.created);
     get("orderDetailContent").innerHTML = `
@@ -254,6 +254,7 @@
           <div class="admin-order-grand-total"><span>Order total</span><strong>${escapeHtml(money(order.total))}</strong></div>
         </div>
       </section>
+      ${order.orderStatus === "cancellation_requested" ? '<section class="admin-order-payment-summary"><strong>Customer cancellation request</strong><p>' + escapeHtml(order.trackingEvents?.[order.trackingEvents.length - 1]?.note || "The customer requested cancellation.") + '</p><p class="mb-0">' + (order.paymentStatus === "paid" ? "This order is paid. A refund must be approved and verified through the payment provider; do not mark it cancelled here." : "Review the request. Cancelling this unpaid order will release its stock reservation.") + '</p></section>' : ""}
       <section class="admin-order-payment-summary">
         <div><small>PAYMENT METHOD</small><strong>${escapeHtml(order.payWith || "Not recorded")}</strong></div>
         <div><small>TRANSACTION REFERENCE</small><strong>${escapeHtml(order.txRef || "Not supplied")}</strong></div>
@@ -373,7 +374,7 @@
     if (order.paymentStatus === "paid") {
       return notify("Paid orders cannot be cancelled here because this preview does not process refunds.");
     }
-    if (order.status === "Cancelled") return;
+    if (order.status === "Cancelled" || order.status === "Expired") return;
     if (!window.confirm("Cancel order " + order.ref + "? This will add a cancellation update to its tracking history.")) return;
     const now = new Date().toISOString();
     order.status = "Cancelled";
