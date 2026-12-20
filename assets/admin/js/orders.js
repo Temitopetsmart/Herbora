@@ -219,7 +219,7 @@
       : (typeof HERBORA !== "undefined" ? HERBORA.config.address : "Store pickup location to be confirmed");
     const next = nextMilestone(order);
     const items = safeArray(order.items);
-    const canCancel = order.paymentStatus !== "paid" && !["Cancelled", "Expired"].includes(order.status);
+    const canCancel = !["paid", "processing"].includes(order.paymentStatus) && !["Cancelled", "Expired"].includes(order.status);
     get("orderDialogTitle").textContent = order.ref || "Order details";
     get("orderDialogSubtitle").textContent = "Placed " + dateTime(order.created);
     get("orderDetailContent").innerHTML = `
@@ -374,6 +374,7 @@
     if (order.paymentStatus === "paid") {
       return notify("Paid orders cannot be cancelled here because this preview does not process refunds.");
     }
+    if (order.paymentStatus === "processing") return notify("Wait for payment verification before cancelling this order.");
     if (order.status === "Cancelled" || order.status === "Expired") return;
     if (!window.confirm("Cancel order " + order.ref + "? This will add a cancellation update to its tracking history.")) return;
     const now = new Date().toISOString();
