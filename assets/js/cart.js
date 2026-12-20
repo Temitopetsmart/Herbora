@@ -82,7 +82,7 @@ const Cart = (() => {
       toast: true,
       position: "bottom-end",
       icon: "success",
-      title: nextQty < current + amount ? `Added ${product.name} (maximum ${MAX} per product)` : `${product.name} added`,
+      text: nextQty < current + amount ? `Added ${product.name} (maximum ${MAX} per product)` : `${product.name} added`,
       showConfirmButton: false,
       timer: 1800,
     });
