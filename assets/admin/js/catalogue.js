@@ -244,7 +244,7 @@
       product.id !== current?.id && product.slug === candidate
     );
     if (slugUsed(slug)) slug += "-" + (current?.id || (Math.max(0, ...products.map((p) => Number(p.id) || 0)) + 1));
-    const id = current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1);
+    const id = String(current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1));
     const currentVariant = current?.variants?.[0] || {};
     const reservedQty = Number.isSafeInteger(currentVariant.reservedQty) ? currentVariant.reservedQty : 0;
     const available = stockQty === null ? Boolean(formValues.inStock) : stockQty - reservedQty > 0;
