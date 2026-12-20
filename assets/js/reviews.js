@@ -24,7 +24,7 @@
           <span class="review-avatar">${esc((review.name||"H").trim().charAt(0).toUpperCase())}</span>
           <span><strong>${esc(review.name)}</strong><small>${esc(review.date)} · ${review.sample?"Sample review":"Verified purchase (demo)"}</small></span>
         </div>
-        ${review.status==="pending" ? '<p class="review-pending-note">Your review is waiting for moderation.</p>' : '<button class="review-report" type="button" data-report="'+review.id+'">Report review</button>'}
+        ${review.status==="pending" ? '<p class="review-pending-note">Your review is waiting for moderation.</p>' : '<button class="review-report" type="button" data-report="'+esc(review.id)+'">Report review</button>'}
       </article>
     </div>`;
 
