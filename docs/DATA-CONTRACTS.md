@@ -251,6 +251,7 @@ A cart response may include server-calculated product names, current unit prices
     "paidAt": null
   },
   "expiresAt": "2026-12-20T12:30:00.000Z",
+  "trackingCurrentLocation": null,
   "trackingEvents": [],
   "createdAt": "2026-12-20T12:00:00.000Z",
   "updatedAt": "2026-12-20T12:00:00.000Z",

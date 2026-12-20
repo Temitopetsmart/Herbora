@@ -355,6 +355,7 @@
       ? order.tracking : { currentLocation: null, events: [] };
     order.tracking.events = safeArray(order.tracking.events);
     if (locationText) order.tracking.currentLocation = locationText;
+    order.trackingCurrentLocation = order.tracking.currentLocation || null;
     const eventNote = noteText || defaultNotes[requested] || "Your order status has been updated.";
     order.tracking.events.push({ status: requested, note: eventNote, location: locationText || null, timestamp: now });
     order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];

@@ -5,10 +5,7 @@ const Orders = (() => {
     const records = Store.read(KEY, []);
     return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
   };
-  const code = (prefix) => {
-    const random = crypto.randomUUID ? crypto.randomUUID().slice(0, 4) : Math.random().toString(36).slice(2, 6);
-    return (prefix + "-" + Date.now().toString(36) + "-" + random).toUpperCase();
-  };
+  const code = (prefix) => prefix + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
 
   const quote = (lines, method, state) => {
     const items = lines.flatMap(({ id, qty }) => {
@@ -40,28 +37,44 @@ const Orders = (() => {
     if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
       throw new Error("Your basket or delivery details are no longer valid. Review your order and try again.");
     }
+    const publicRef = unpaid?.publicRef || unpaid?.ref || code("HB");
+    const orderId = unpaid?.id || crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const orderNote = "Your order has been recorded. Payment is still pending.";
     const order = {
-      ref: unpaid?.ref || code("HB"),
-      userId,
+      id: orderId,
+      publicRef,
+      ref: publicRef,
+      userId: String(userId),
+      createdAt: created,
+      updatedAt: created,
       created,
       updated: created,
+      fulfilmentMethod: method,
       method,
+      addressSnapshot: method === "delivery" ? address : null,
       address: method === "delivery" ? address : null,
       contact,
+      paymentMethod: payWith,
       payWith,
       ...quoteData,
+      currency: "NGN",
+      subtotalMinor: HerboraContracts.toMinorUnits(quoteData.subtotal),
+      deliveryFeeMinor: HerboraContracts.toMinorUnits(quoteData.fee),
+      discountTotalMinor: 0,
+      taxTotalMinor: 0,
+      totalMinor: HerboraContracts.toMinorUnits(quoteData.total),
+      orderStatus: "pending_payment",
       status: "Awaiting payment",
       paymentStatus: "pending",
+      payment: { provider: null, providerReference: null, amountMinor: HerboraContracts.toMinorUnits(quoteData.total), currency: "NGN", status: "pending", paidAt: null },
       txRef: null,
-      tracking: {
-        currentLocation: null,
-        events: [{
-          status: "Order placed",
-          note: "Your order has been recorded. Payment is still pending.",
-          location: null,
-          timestamp: created,
-        }],
-      },
+      expiresAt,
+      trackingCurrentLocation: null,
+      trackingEvents: [{ status: "order_placed", note: orderNote, location: null, occurredAt: created, actorId: null }],
+      tracking: { currentLocation: null, events: [{ status: "Order placed", note: orderNote, location: null, timestamp: created }] },
+      createdBy: String(userId),
+      updatedBy: null,
     };
     Store.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
     return order;
