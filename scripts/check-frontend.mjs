@@ -51,6 +51,13 @@ for (const file of html) {
   if (/sweetalert2@11(?:["'/]|$)/i.test(source)) {
     errors.push("Floating SweetAlert2 major-version CDN reference in " + relative(file) + ".");
   }
+  const expectedSweetAlertUrl = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
+  const sweetalertUrls = [...source.matchAll(/https:\/\/[^\s"']*sweetalert2[^\s"']*/gi)].map((match) => match[0]);
+  for (const url of sweetalertUrls) {
+    if (url !== expectedSweetAlertUrl) {
+      errors.push("Unexpected or malformed SweetAlert2 URL in " + relative(file) + ": " + url);
+    }
+  }
 
   const scriptSources = [...source.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
   const dataScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/data\.js$/.test(src));
