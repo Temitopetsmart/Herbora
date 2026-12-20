@@ -103,6 +103,9 @@
     try {
       const lines = await HerboraApi.cart.items();
       const q = await HerboraApi.orders.quote(lines, method(), $("state").value);
+      const feeNote = HerboraApi.driver === "local"
+        ? "Preview fee rules. Free delivery from " + money(Delivery.freeOver) + "."
+        : "Delivery fee is calculated from your selected state.";
       reviewElement.innerHTML =
       q.items
         .map((i) => line(`${i.name} × ${i.qty}`, money(i.price * i.qty)))
@@ -111,7 +114,7 @@
       line("Subtotal", money(q.subtotal)) +
       line("Delivery fee", q.fee === null ? "Choose a state" : money(q.fee)) +
       `<div class="fs-5 fw-bold my-2">${line("Total", money(q.total))}</div>` +
-      `<p class="meta">Sample fees. Free delivery from ${money(Delivery.freeOver)}.</p>`;
+      `<p class="meta">${esc(feeNote)}</p>`;
       if (submitButton) submitButton.disabled = !lines.length || q.items.length !== lines.length;
     } catch (error) {
       reviewElement.innerHTML = `<p class="text-danger mb-0">${esc(error.message || "Unable to refresh the order summary. Please try again.")}</p>`;
