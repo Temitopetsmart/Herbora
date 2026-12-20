@@ -110,3 +110,51 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   assert.equal(persisted.trackingCurrentLocation, "Igbesa");
   assert.equal(Object.hasOwn(persisted, "status"), false);
 });
+
+test("legacy consultation records normalise to Lagos ISO UTC booking DTOs", () => {
+  const holdUntil = Date.parse("2026-12-20T12:10:00.000Z");
+  const legacy = {
+    ref: "HC-LEGACY-REF",
+    userId: "customer-1",
+    type: "paid",
+    date: "2026-12-21",
+    time: "09:00",
+    minutes: 30,
+    fee: 5000,
+    name: "Customer Name",
+    phone: "+2348012345678",
+    reason: "Product consultation",
+    status: "Awaiting payment",
+    paymentStatus: "pending",
+    holdUntil,
+    created: "2026-12-20T12:00:00+01:00"
+  };
+  const dto = contracts.normaliseBookingDto(legacy);
+  assert.equal(dto.id, "HC-LEGACY-REF");
+  assert.equal(dto.publicRef, "HC-LEGACY-REF");
+  assert.equal(dto.startsAt, "2026-12-21T08:00:00.000Z");
+  assert.equal(dto.timeZone, "Africa/Lagos");
+  assert.equal(dto.status, "held");
+  assert.equal(dto.paymentStatus, "pending");
+  assert.equal(dto.feeMinor, 500000);
+  assert.equal(dto.holdExpiresAt, "2026-12-20T12:10:00.000Z");
+  const view = contracts.bookingViewModel(dto);
+  assert.equal(view.date, "2026-12-21");
+  assert.equal(view.time, "09:00");
+  assert.equal(view.status, "Awaiting payment");
+  assert.equal(view.fee, 5000);
+  assert.equal(view.holdUntil, holdUntil);
+});
+
+test("free consultations do not acquire a fake epoch hold", () => {
+  const dto = contracts.normaliseBookingDto({
+    ref: "HC-FREE-REF", userId: "customer-1", type: "free",
+    date: "2026-12-21", time: "09:00", fee: 0,
+    status: "Confirmed", paymentStatus: "not required", holdUntil: 0
+  });
+  assert.equal(dto.status, "confirmed");
+  assert.equal(dto.paymentStatus, "not_required");
+  assert.equal(dto.feeMinor, 0);
+  assert.equal(dto.holdExpiresAt, null);
+  assert.equal(contracts.bookingViewModel(dto).holdUntil, 0);
+});
