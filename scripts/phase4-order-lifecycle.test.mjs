@@ -16,6 +16,7 @@ test("guest order creation reserves stock and successful preview payment commits
   let sequence = 0;
   const context = {
     HERBORA: { products, categories: [], config: { address: "Igbesa" } },
+    findProduct: id => products.find(product => String(product.id) === String(id)),
     HerboraContracts: {
       fromMinorUnits: value => Number(value) / 100,
       toMinorUnits: value => Math.round(Number(value) * 100),
@@ -60,6 +61,7 @@ test("expired unpaid guest orders release reserved stock and cannot be paid", as
   let sequence = 0;
   const context = {
     HERBORA: { products, categories: [], config: {} },
+    findProduct: id => products.find(product => String(product.id) === String(id)),
     HerboraContracts: {
       fromMinorUnits: value => Number(value) / 100,
       toMinorUnits: value => Math.round(Number(value) * 100),
