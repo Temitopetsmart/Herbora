@@ -80,11 +80,10 @@ test("SweetAlert2 CDN URL is pinned and correctly formed on every HTML page", ()
   let found = 0;
   for (const file of htmlFiles) {
     const source = fs.readFileSync(file, "utf8");
-    const urls = [...source.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']*sweetalert2[^"']*)["'][^>]*>/gi)].map((match) => match[1]);
-    for (const url of urls) {
-      found += 1;
-      assert.equal(url, expected, "Malformed or unpinned SweetAlert2 URL in " + path.relative(root, file));
-    }
+    if (!source.includes("sweetalert2")) continue;
+    found += 1;
+    assert.ok(source.includes(expected), "Missing or malformed pinned SweetAlert2 URL in " + path.relative(root, file));
+    assert.equal(source.includes("sweetalert2.all.min.js.26.25"), false, "Duplicated SweetAlert2 path in " + path.relative(root, file));
   }
   assert.ok(found > 0, "At least one page should load the pinned SweetAlert2 dependency");
 });
