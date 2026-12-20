@@ -3,21 +3,22 @@ const Cart = (() => {
   const MAX = 20;
   const GUEST = "herbora_cart";
   const KEY = Auth.user() ? `herbora_cart_${Auth.user().id}` : GUEST;
+  const variantFor = (product, variantId) => product?.variants?.find((variant) => String(variant.id) === String(variantId)) || product?.variants?.[0] || null;
+  const availableQty = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? MAX : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
+  const normaliseLine = (line) => {
+    if (!line || !Number.isInteger(Number(line.qty)) || Number(line.qty) < 1) return null;
+    const productId = String(line.productId ?? line.id ?? "").trim();
+    const product = findProduct(productId);
+    const variant = variantFor(product, line.variantId);
+    const limit = Math.min(MAX, availableQty(variant));
+    if (!product || product.status === "archived" || !variant || limit < 1) return null;
+    return { id: productId, productId, variantId: String(variant.id), qty: Math.min(Number(line.qty), limit) };
+  };
 
   const read = (key) => {
     try {
       const saved = JSON.parse(localStorage.getItem(key));
-      return Array.isArray(saved)
-        ? saved
-            .filter(
-              (i) =>
-                i &&
-                findProduct(i.id)?.inStock &&
-                Number.isInteger(i.qty) &&
-                i.qty > 0,
-            )
-            .map((i) => ({ id: Number(i.id), qty: Math.min(i.qty, MAX) }))
-        : [];
+      return Array.isArray(saved) ? saved.map(normaliseLine).filter(Boolean) : [];
     } catch {
       return [];
     }
@@ -48,7 +49,7 @@ const Cart = (() => {
 
   const save = () => {
     try {
-      localStorage.setItem(KEY, JSON.stringify(items));
+      localStorage.setItem(KEY, JSON.stringify(items.map(({ productId, variantId, qty }) => ({ productId, variantId, qty }))));
       render();
       return true;
     } catch (error) {
