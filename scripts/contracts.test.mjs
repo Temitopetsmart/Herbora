@@ -378,8 +378,8 @@ test("store settings map legacy naira fields to a public DTO", () => {
     paymentSecret: "private", smtpPassword: "private"
   });
   assert.equal(dto.consultation.feeMinor, 500000);
-  assert.deepEqual(dto.consultation.days, [1, 3, 5]);
-  assert.deepEqual(dto.consultation.times, ["09:00", "13:00"]);
+  assert.deepEqual(Array.from(dto.consultation.days), [1, 3, 5]);
+  assert.deepEqual(Array.from(dto.consultation.times), ["09:00", "13:00"]);
   assert.equal(dto.delivery.freeDeliveryThresholdMinor, 3000000);
   assert.equal(Object.hasOwn(dto, "paymentSecret"), false);
   assert.equal(Object.hasOwn(dto, "smtpPassword"), false);
