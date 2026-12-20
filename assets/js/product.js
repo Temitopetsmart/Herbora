@@ -19,7 +19,7 @@
 
   const gallery = productGallery(product);
   const variants = Array.isArray(product.variants) ? product.variants : [];
-  let selectedVariant = variants.find((variant) => variant.isAvailable) || variants[0] || null;
+  let selectedVariant = variants.find((variant) => variant.isAvailable && variantLimit(variant) > 0) || variants[0] || null;
   const variantPrice = (variant) => HerboraContracts.fromMinorUnits(variant?.priceMinor) ?? product.price;
   const variantLimit = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
   const hasAvailableVariant = variants.some((variant) => variant.isAvailable && variantLimit(variant) > 0);
@@ -104,7 +104,7 @@
             <span class="meta">Customer reviews will appear here.</span>
             <a class="link-herb" href="#reviews">Read reviews</a>
           </div>
-          ${variants.length > 1 ? '<div class="mb-3"><label class="form-label" for="productVariant">Choose pack size</label><select class="form-select" id="productVariant">' + variants.map((variant) => '<option value="' + esc(variant.id) + '" ' + (String(variant.id) === String(selectedVariant?.id) ? "selected" : "") + ' ' + (variant.isAvailable ? "" : "disabled") + '>' + esc(variant.sizeLabel) + " — " + money(variantPrice(variant)) + (variant.isAvailable ? "" : " — Out of stock") + '</option>').join("") + '</select></div>' : ""}
+          ${variants.length > 1 ? '<div class="mb-3"><label class="form-label" for="productVariant">Choose pack size</label><select class="form-select" id="productVariant">' + variants.map((variant) => '<option value="' + esc(variant.id) + '" ' + (String(variant.id) === String(selectedVariant?.id) ? "selected" : "") + ' ' + (variant.isAvailable && variantLimit(variant) > 0 ? "" : "disabled") + '>' + esc(variant.sizeLabel) + " — " + money(variantPrice(variant)) + (variant.isAvailable ? "" : " — Out of stock") + '</option>').join("") + '</select></div>' : ""}
           <p class="product-detail-price" id="productPrice">${money(variantPrice(selectedVariant))}</p>
           <p class="product-detail-description" id="productDescription">${esc(product.description || "Product information will be added soon.")}</p>
           <div class="product-availability ${selectedVariant?.isAvailable ? "available" : "unavailable"}" id="productAvailability">
