@@ -59,7 +59,7 @@
               : ""
           }
           ${AddressForm.html()}
-          <label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="saveAddress"> Save this address</label>
+          ${user.id ? '<label class="form-check mt-2"><input class="form-check-input" type="checkbox" id="saveAddress"> Save this address</label>' : '<p class="meta mt-2">You can check out as a guest. Your phone number will be used to verify order tracking.</p>'}
         </fieldset>
 
         <div id="pickupInfo" class="summary mb-4 d-none">
