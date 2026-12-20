@@ -124,7 +124,8 @@ const Orders = (() => {
   };
 
   const expireIfNeeded = async (order) => {
-    if (!order || !["pending", "processing"].includes(order.paymentStatus) || Date.parse(order.expiresAt || "") > Date.now()) return order;
+    const expiry = Date.parse(order?.expiresAt || "");
+    if (!order || !["pending", "processing"].includes(order.paymentStatus) || !Number.isFinite(expiry) || expiry > Date.now()) return order;
     order.paymentStatus = "expired";
     order.orderStatus = "expired";
     order.status = "Expired";
