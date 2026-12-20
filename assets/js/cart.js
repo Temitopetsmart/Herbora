@@ -92,16 +92,23 @@ const Cart = (() => {
     return true;
   };
 
-  const change = (id, step) => {
-    const line = items.find((i) => i.id === id);
+  const change = (id, step, variantId) => {
+    const line = items.find((item) => item.productId === String(id) && item.variantId === String(variantId));
     if (!line || ![-1, 1].includes(Number(step))) return;
-    line.qty = Math.min(line.qty + Number(step), MAX);
-    if (line.qty < 1) items = items.filter((i) => i !== line);
+    const product = findProduct(line.productId);
+    const variant = variantFor(product, line.variantId);
+    const limit = Math.min(MAX, availableQty(variant));
+    if (Number(step) > 0 && line.qty >= limit) {
+      Swal.fire({ toast: true, position: "bottom-end", icon: "info", title: "Only " + limit + " available", showConfirmButton: false, timer: 1800 });
+      return;
+    }
+    line.qty = Math.min(line.qty + Number(step), limit);
+    if (line.qty < 1) items = items.filter((item) => item !== line);
     save();
   };
 
-  const remove = (id) => {
-    items = items.filter((i) => i.id !== id);
+  const remove = (id, variantId) => {
+    items = items.filter((item) => !(item.productId === String(id) && item.variantId === String(variantId)));
     save();
   };
 
