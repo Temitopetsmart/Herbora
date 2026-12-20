@@ -63,3 +63,28 @@ test("admin top-product report excludes unpaid and cancelled orders", () => {
   assert.ok(source.includes('paid.filter(order=>order.status!=="Cancelled")'));
   assert.ok(source.includes("function csvCell(value)"));
 });
+
+test("SweetAlert2 CDN URL is pinned and correctly formed on every HTML page", () => {
+  const htmlFiles = [];
+  const walk = (directory) => {
+    for (const entry of fs.readdirSync(directory, { withFileTypes: true })) {
+      if ([".git", "node_modules"].includes(entry.name)) continue;
+      const absolute = path.join(directory, entry.name);
+      if (entry.isDirectory()) walk(absolute);
+      else if (entry.name.endsWith(".html")) htmlFiles.push(absolute);
+    }
+  };
+  walk(root);
+
+  const expected = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
+  let found = 0;
+  for (const file of htmlFiles) {
+    const source = fs.readFileSync(file, "utf8");
+    const urls = [...source.matchAll(/<script\\b[^>]*\\bsrc=["']([^"']*sweetalert2[^"']*)["'][^>]*>/gi)].map((match) => match[1]);
+    for (const url of urls) {
+      found += 1;
+      assert.equal(url, expected, "Malformed or unpinned SweetAlert2 URL in " + path.relative(root, file));
+    }
+  }
+  assert.ok(found > 0, "At least one page should load the pinned SweetAlert2 dependency");
+});
