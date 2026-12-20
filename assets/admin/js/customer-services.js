@@ -138,7 +138,7 @@
     const r=reviews().find(x=>String(x.id)===String(id));if(!r)return toast("Review not found.");
     const flagged=reports().includes(String(r.id)),rating=Math.max(0,Math.min(5,Number(r.rating)||0)),state=r.status||"pending";
     $("reviewDialogTitle").textContent="Review · "+productName(r.productId);
-    $("reviewDialogBody").innerHTML='<div class="admin-detail-profile"><span class="admin-detail-avatar"><i class="fa-regular fa-star"></i></span><div><h3>'+esc(r.name||"Customer")+'</h3><p>'+esc(date(r.date))+' · '+esc(productName(r.productId))+'</p></div></div>'+
+    $("reviewDialogBody").innerHTML='<div class="admin-detail-profile"><span class="admin-detail-avatar"><i class="fa-regular fa-star"></i></span><div><h3>'+esc(r.name||"Customer")+'</h3><p>'+esc(date(r.createdAt||r.date))+' · '+esc(productName(r.productId))+'</p></div></div>'+
       '<div class="admin-review-rating-large"><span>'+"★".repeat(rating)+"☆".repeat(5-rating)+'</span><strong>'+rating+'.0 / 5</strong></div>'+
       '<section class="admin-detail-section"><h3>Customer review</h3><p class="admin-detail-quote">'+esc(r.text||"No review text supplied.")+'</p></section>'+
       '<section class="admin-detail-section"><h3>Moderation status</h3><p>'+badge(state)+(flagged?' <span class="admin-review-reported ms-2"><i class="fa-regular fa-flag"></i> Reported by a shopper</span>':"")+'</p></section>'+
