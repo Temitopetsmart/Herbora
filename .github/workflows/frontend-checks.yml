@@ -8,6 +8,7 @@ on:
       - feature/audit-phase-1-fixes
       - feature/phase-2-data-contracts
       - feature/phase-3-api-adapter
+      - feature/phase-4-order-payment-lifecycle
   pull_request:
     branches:
       - main
