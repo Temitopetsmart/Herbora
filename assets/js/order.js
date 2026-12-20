@@ -79,7 +79,7 @@ ${order.orderStatus === "cancellation_requested"
               : isLocal
                 ? '<p class="meta">Preview only. No real money will be taken.</p><button class="btn btn-herb w-100 mb-2" data-pay="paid" type="button">Simulate successful payment</button><button class="btn btn-outline-herb w-100 mb-2" data-pay="failed" type="button">Simulate failed payment</button><button class="btn btn-link link-herb" data-pay="cancelled" type="button">Cancel payment</button>'
                 : '<p class="meta">You will be redirected to the payment provider’s secure hosted checkout.</p><button class="btn btn-herb w-100" data-pay="start" type="button">Continue to secure payment</button>'}
-          ${order.orderStatus === "cancellation_requested" ? "" : '<button class="btn btn-link link-herb mt-2" data-request-cancel type="button">Request order cancellation</button>'}
+${order.orderStatus === "cancellation_requested" || order.paymentStatus === "processing" ? "" : '<button class="btn btn-link link-herb mt-2" data-request-cancel type="button">Request order cancellation</button>'}
           <p class="small mt-3 mb-0"><a href="cart.html" class="link-herb">Return to your basket</a></p>
         </div>`;
       return;
