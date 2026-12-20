@@ -10,6 +10,7 @@ const Cart = (() => {
     const productId = String(line.productId ?? line.id ?? "").trim();
     const product = findProduct(productId);
     const variant = variantFor(product, line.variantId);
+    if (!product || product.status === "archived") return;
     const limit = Math.min(MAX, availableQty(variant));
     if (!product || product.status === "archived" || !variant || limit < 1) return null;
     return { id: productId, productId, variantId: String(variant.id), qty: Math.min(Number(line.qty), limit) };
@@ -69,7 +70,7 @@ const Cart = (() => {
     const variant = variantFor(product, variantId);
     const amount = Number(qty);
     const limit = Math.min(MAX, availableQty(variant));
-    if (!product || !variant || limit < 1 || !Number.isInteger(amount) || amount < 1) return false;
+    if (!product || product.status === "archived" || !variant || limit < 1 || !Number.isInteger(amount) || amount < 1) return false;
     const productId = String(product.id);
     const line = items.find((item) => item.productId === productId && item.variantId === String(variant.id));
     const current = line ? line.qty : 0;

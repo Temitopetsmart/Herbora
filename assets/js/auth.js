@@ -81,7 +81,7 @@ const Auth = (() => {
       const productId = String(line.productId ?? line.id ?? "").trim();
       const product = findProduct(productId);
       const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.[0];
-      if (!product || !variant || !variant.isAvailable) return null;
+      if (!product || product.status === "archived" || !variant || !variant.isAvailable) return null;
       return { productId, variantId: String(variant.id), qty: Math.min(20, Number(line.qty)) };
     };
     const guestLines = Array.isArray(guest) ? guest.map(normaliseLine).filter(Boolean) : [];
