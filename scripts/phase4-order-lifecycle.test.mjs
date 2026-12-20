@@ -31,7 +31,7 @@ test("guest order creation reserves stock and successful preview payment commits
     structuredClone,
     console
   };
-  vm.runInNewContext(read("assets/js/orders.js") + "\\nglobalThis.__Orders = Orders;", context);
+  vm.runInNewContext(read("assets/js/orders.js") + "\nglobalThis.__Orders = Orders;", context);
   const orders = context.__Orders;
   const details = {
     lines: [{ productId: "p-1", variantId: "v-1", qty: 2 }],
@@ -75,7 +75,7 @@ test("expired unpaid guest orders release reserved stock and cannot be paid", as
     structuredClone,
     console
   };
-  vm.runInNewContext(read("assets/js/orders.js") + "\\nglobalThis.__Orders = Orders;", context);
+  vm.runInNewContext(read("assets/js/orders.js") + "\nglobalThis.__Orders = Orders;", context);
   const order = await context.__Orders.place(null, {
     lines: [{ productId: "p-1", variantId: "v-1", qty: 1 }],
     method: "pickup", address: null, payWith: "Card", clientRequestId: "guest-expiry",
