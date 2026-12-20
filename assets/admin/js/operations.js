@@ -108,7 +108,7 @@
     }).join(""):'<tr><td colspan="7" class="admin-empty-cell">No orders in this date range.</td></tr>';
     return data;
   }
-  function csvCell(value){const s=String(value??"");return '"'+s.replace(/"/g,'""')+'"';}
+  function csvCell(value){let s=String(value??"");if(/^[=+\-@\t\r]/.test(s))s="'"+s;return '"'+s.replace(/"/g,'""')+'"';}
   function exportReport(){
     const data=reportData();if(!data)return;
     if(!data.orders.length)return toast("There are no orders to export for this date range.");
