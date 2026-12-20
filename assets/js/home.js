@@ -24,7 +24,7 @@
 
   const renderProducts = (categoryId) => {
     const products = HERBORA.products.filter((product) =>
-      categoryId ? product.category === categoryId : product.featured
+      product.status !== "archived" && (categoryId ? product.category === categoryId : product.featured)
     );
 
     featuredGrid.innerHTML = products.length

@@ -31,4 +31,15 @@ These decisions guide the frontend preparation and subsequent PHP/MySQL implemen
 
 - Phase 0: Decisions recorded and approved.
 - Phase 1: Confirmed frontend bug/security fixes and targeted regression checks completed. Full visual and browser-journey QA remains in Phase 8.
-- Phases 2–8: Not started.
+- Phase 2: Canonical data contracts and preview migrations completed and regression-tested.
+- Phases 3–8: Not started.
+
+
+## Implementation progress
+
+- **Phase 0 — business rules and architecture decisions:** complete and approved.
+- **Phase 1 — confirmed defects and safe-to-fix hazards:** implemented on the stacked audit-fix branch; final review and merge are still pending.
+- **Phase 2 — canonical data contracts and preview migrations:** complete on the stacked Phase 2 branch. DTO/view-model adapters cover products and variants, categories, cart lines, orders/payments/tracking, consultations, reviews/reports, users/addresses and public store settings. The preview catalogue seed is consolidated. Automated regression and frontend quality checks pass.
+- **Phase 3 — asynchronous data-access adapter:** next. It must expose Promise-based operations, a local preview driver and an HTTP driver, with consistent loading/error handling. Do not connect production customer data to browser storage.
+
+The Phase 2 implementation is still a browser preview. No PHP endpoints, MySQL schema, production authentication or real payment verification have been added.

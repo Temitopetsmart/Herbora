@@ -5,17 +5,18 @@ const Orders = (() => {
     const records = Store.read(KEY, []);
     return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
   };
-  const code = (prefix) => {
-    const random = crypto.randomUUID ? crypto.randomUUID().slice(0, 4) : Math.random().toString(36).slice(2, 6);
-    return (prefix + "-" + Date.now().toString(36) + "-" + random).toUpperCase();
-  };
+  const code = (prefix) => prefix + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
 
   const quote = (lines, method, state) => {
-    const items = lines.flatMap(({ id, qty }) => {
-      const product = findProduct(id);
-      return product && product.inStock && Number.isInteger(qty) && qty > 0
-        ? [{ id: product.id, name: product.name, size: product.size, price: product.price, qty }]
-        : [];
+    const items = lines.flatMap((line) => {
+      const productId = String(line.productId ?? line.id ?? "");
+      const product = findProduct(productId);
+      const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.find((item) => item.isAvailable) || product?.variants?.[0];
+      const qty = Number(line.qty);
+      const availableQty = !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
+      if (!product || product.status === "archived" || !variant || !variant.isAvailable || !Number.isInteger(qty) || qty < 1 || qty > availableQty) return [];
+      const price = HerboraContracts.fromMinorUnits(variant.priceMinor) ?? product.price;
+      return [{ id: String(product.id), productId: String(product.id), variantId: String(variant.id), name: product.name, size: variant.sizeLabel || product.size, variantLabel: variant.sizeLabel || product.size, price, unitPriceMinor: variant.priceMinor, qty }];
     });
     const subtotal = items.reduce((sum, item) => sum + item.price * item.qty, 0);
     const fee = method === "pickup" ? 0 : state ? Delivery.fee(state, subtotal) : null;
@@ -40,28 +41,44 @@ const Orders = (() => {
     if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
       throw new Error("Your basket or delivery details are no longer valid. Review your order and try again.");
     }
+    const publicRef = unpaid?.publicRef || unpaid?.ref || code("HB");
+    const orderId = unpaid?.id || crypto.randomUUID();
+    const expiresAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+    const orderNote = "Your order has been recorded. Payment is still pending.";
     const order = {
-      ref: unpaid?.ref || code("HB"),
-      userId,
+      id: orderId,
+      publicRef,
+      ref: publicRef,
+      userId: String(userId),
+      createdAt: created,
+      updatedAt: created,
       created,
       updated: created,
+      fulfilmentMethod: method,
       method,
+      addressSnapshot: method === "delivery" ? address : null,
       address: method === "delivery" ? address : null,
       contact,
+      paymentMethod: payWith,
       payWith,
       ...quoteData,
+      currency: "NGN",
+      subtotalMinor: HerboraContracts.toMinorUnits(quoteData.subtotal),
+      deliveryFeeMinor: HerboraContracts.toMinorUnits(quoteData.fee),
+      discountTotalMinor: 0,
+      taxTotalMinor: 0,
+      totalMinor: HerboraContracts.toMinorUnits(quoteData.total),
+      orderStatus: "pending_payment",
       status: "Awaiting payment",
       paymentStatus: "pending",
+      payment: { provider: null, providerReference: null, amountMinor: HerboraContracts.toMinorUnits(quoteData.total), currency: "NGN", status: "pending", paidAt: null },
       txRef: null,
-      tracking: {
-        currentLocation: null,
-        events: [{
-          status: "Order placed",
-          note: "Your order has been recorded. Payment is still pending.",
-          location: null,
-          timestamp: created,
-        }],
-      },
+      expiresAt,
+      trackingCurrentLocation: null,
+      trackingEvents: [{ status: "order_placed", note: orderNote, location: null, occurredAt: created, actorId: null }],
+      tracking: { currentLocation: null, events: [{ status: "Order placed", note: orderNote, location: null, timestamp: created }] },
+      createdBy: String(userId),
+      updatedBy: null,
     };
     Store.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
     return order;
@@ -96,17 +113,29 @@ const Orders = (() => {
     order.paymentStatus = outcome;
     order.txRef = code("TX");
     order.updated = new Date().toISOString();
+    order.updatedAt = order.updated;
+    order.payment = {
+      ...(order.payment || {}),
+      providerReference: order.txRef,
+      status: HerboraContracts.normalisePaymentStatus(outcome),
+      paidAt: outcome === "paid" ? order.updated : null,
+    };
 
     if (order.paymentStatus === "paid") {
       order.status = "Confirmed";
+      order.orderStatus = "confirmed";
+      const note = "Payment was confirmed in this browser demo. The order is awaiting fulfilment.";
+      order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];
+      order.trackingEvents.push({
+        status: "payment_confirmed",
+        note,
+        location: null,
+        occurredAt: order.updated,
+        actorId: null,
+      });
       order.tracking = order.tracking || { currentLocation: null, events: [] };
       order.tracking.events = Array.isArray(order.tracking.events) ? order.tracking.events : [];
-      order.tracking.events.push({
-        status: "Confirmed",
-        note: "Payment was confirmed in this browser demo. The order is awaiting fulfilment.",
-        location: null,
-        timestamp: order.updated,
-      });
+      order.tracking.events.push({ status: "Confirmed", note, location: null, timestamp: order.updated });
     }
 
     Store.write(KEY, all().map((item) => item.ref === ref ? order : item));

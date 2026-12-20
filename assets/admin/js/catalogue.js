@@ -18,7 +18,11 @@
   const read = (key, fallback) => {
     try {
       const value = JSON.parse(localStorage.getItem(key));
-      return value == null ? fallback : value;
+      const result = value == null ? fallback : value;
+      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
+      if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
+      if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
+      return result;
     } catch {
       return fallback;
     }
@@ -26,7 +30,10 @@
   const safeArray = (value) => Array.isArray(value) ? value : [];
   const write = (key, value) => {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      let persisted = value;
+      if (key === "herbora_categories" && Array.isArray(value)) persisted = value.map((category) => HerboraContracts.normaliseCategoryDto(category));
+      if (key === "herbora_products" && Array.isArray(value)) persisted = value.map((product) => HerboraContracts.normaliseProductDto(product));
+      localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch {
       notify("Your browser could not save this change. Check available storage space.");
@@ -71,11 +78,13 @@
 
   const persistProducts = () => {
     if (!write(PRODUCT_KEY, products)) return false;
+    products = products.map((product) => HerboraContracts.productViewModel(product, categories));
     HERBORA.products = products;
     return true;
   };
   const persistCategories = () => {
     if (!write(CATEGORY_KEY, categories)) return false;
+    categories = categories.map((category) => HerboraContracts.categoryViewModel(category));
     HERBORA.categories = categories;
     return true;
   };
@@ -155,7 +164,15 @@
     target.innerHTML = filtered.length ? filtered.map((product) => {
       const category = categories.find((item) => item.id === product.category);
       const image = productImage(product);
-      const stockClass = product.inStock ? "catalogue-stock-available" : "catalogue-stock-unavailable";
+      const variants = product.variants || [];
+      const availableVariants = variants.filter((variant) => variant.isAvailable && (variant.stockQty == null || variant.stockQty - variant.reservedQty > 0));
+      const primaryVariant = variants[0] || null;
+      const stockQty = Number.isSafeInteger(primaryVariant?.stockQty) ? primaryVariant.stockQty : null;
+      const reservedQty = variants.reduce((sum, variant) => sum + (Number(variant.reservedQty) || 0), 0);
+      const sellableQty = stockQty === null ? null : Math.max(0, stockQty - (Number(primaryVariant?.reservedQty) || 0));
+      const stockClass = availableVariants.length ? "catalogue-stock-available" : "catalogue-stock-unavailable";
+      const stockLabel = variants.length > 1 ? availableVariants.length + " of " + variants.length + " pack sizes available" : stockQty === null ? (product.inStock ? "Available" : "Out of stock") : sellableQty + " available";
+      const stockToggle = variants.length === 1 && stockQty === null ? '<button type="button" class="admin-icon-action" data-stock-product="' + escapeHtml(product.id) + '" aria-label="' + (product.inStock ? "Mark out of stock" : "Mark available") + '" title="' + (product.inStock ? "Mark out of stock" : "Mark available") + '"><i class="fa-solid ' + (product.inStock ? "fa-box" : "fa-box-open") + '"></i></button>' : "";
       return `
         <tr>
           <td>
@@ -167,17 +184,83 @@
           <td>${escapeHtml(category?.name || "Unassigned")}</td>
           <td class="admin-product-price">${escapeHtml(money(product.price))}</td>
           <td>${escapeHtml(product.size || "—")}</td>
-          <td><span class="catalogue-stock-badge ${stockClass}">${product.inStock ? "Available" : "Out of stock"}</span></td>
+          <td><span class="catalogue-stock-badge ${stockClass}">${escapeHtml(stockLabel)}</span>${reservedQty ? '<small class="admin-order-subref">Reserved: ' + reservedQty + '</small>' : ""}</td>
           <td><button class="admin-feature-toggle ${product.featured ? "is-featured" : ""}" type="button" data-feature-product="${product.id}" aria-pressed="${Boolean(product.featured)}" aria-label="${product.featured ? "Remove featured status" : "Mark as featured"}"><i class="fa-${product.featured ? "solid" : "regular"} fa-star"></i></button></td>
           <td><div class="admin-row-actions">
             <button type="button" class="admin-icon-action" data-edit-product="${product.id}" aria-label="Edit ${escapeHtml(product.name)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" class="admin-icon-action" data-stock-product="${product.id}" aria-label="${product.inStock ? "Mark out of stock" : "Mark available"}" title="${product.inStock ? "Mark out of stock" : "Mark available"}"><i class="fa-solid ${product.inStock ? "fa-box" : "fa-box-open"}"></i></button>
+            ${stockToggle}
             <button type="button" class="admin-icon-action is-danger" data-delete-product="${product.id}" aria-label="Delete ${escapeHtml(product.name)}" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
           </div></td>
         </tr>`;
     }).join("") : '<tr><td colspan="7"><div class="admin-table-empty"><span><i class="fa-solid fa-box-open"></i></span><strong>No products found</strong><p>Try changing the search or filters, or add a new product.</p></div></td></tr>';
     setText("productResultsLabel", "Showing " + filtered.length + " of " + total + " products");
   };
+
+  const variantRowMarkup = (variant = {}) => {
+    const price = HerboraContracts.fromMinorUnits(variant.priceMinor) ?? variant.price ?? "";
+    const stock = variant.stockQty == null ? "" : String(variant.stockQty);
+    const threshold = variant.lowStockThreshold == null ? "" : String(variant.lowStockThreshold);
+    const reserved = Number(variant.reservedQty) || 0;
+    const available = variant.isAvailable !== false;
+    return `<div class="row g-2 align-items-end border rounded p-3 mb-2" data-product-variant-row data-variant-id="${escapeHtml(variant.id || "")}" data-reserved-qty="${reserved}">
+      <div class="col-12 col-md-3"><label class="form-label">Pack size</label><input class="form-control" data-variant-size maxlength="40" required value="${escapeHtml(variant.sizeLabel || variant.name || "")}" placeholder="e.g. 750 ml"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Price (₦)</label><input class="form-control" data-variant-price type="number" min="1" step="1" required value="${escapeHtml(price)}"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Stock quantity</label><input class="form-control" data-variant-stock type="number" min="0" step="1" value="${escapeHtml(stock)}" placeholder="Not set"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Low-stock threshold</label><input class="form-control" data-variant-threshold type="number" min="0" step="1" value="${escapeHtml(threshold)}" placeholder="Optional"></div>
+      <div class="col-6 col-md-2"><label class="form-label">SKU (optional)</label><input class="form-control" data-variant-sku maxlength="80" value="${escapeHtml(variant.sku || "")}"></div>
+      <div class="col-12 col-md-1 d-flex justify-content-end"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-product-variant aria-label="Remove pack size"><i class="fa-solid fa-trash"></i></button></div>
+      <div class="col-12"><label class="small"><input type="checkbox" data-variant-available ${available ? "checked" : ""} ${stock !== "" ? "disabled" : ""}> Available when stock quantity is not configured</label><small class="d-block text-muted">Reserved: ${reserved}</small></div>
+    </div>`;
+  };
+  const renderAdditionalVariants = (variants = []) => {
+    const container = get("additionalProductVariants");
+    if (container) container.innerHTML = variants.map(variantRowMarkup).join("");
+  };
+  const collectAdditionalVariants = () => {
+    const container = get("additionalProductVariants");
+    if (!container) return [];
+    return Array.from(container.querySelectorAll("[data-product-variant-row]")).map((row) => {
+      const size = row.querySelector("[data-variant-size]").value.trim();
+      const price = Number(row.querySelector("[data-variant-price]").value);
+      const stockText = row.querySelector("[data-variant-stock]").value.trim();
+      const thresholdText = row.querySelector("[data-variant-threshold]").value.trim();
+      const stockQty = stockText === "" ? null : Number(stockText);
+      const lowStockThreshold = thresholdText === "" ? null : Number(thresholdText);
+      const reservedQty = Number(row.dataset.reservedQty) || 0;
+      if (!size || size.length > 40 || !Number.isFinite(price) || price <= 0) throw new Error("Each additional variant needs a pack size and a valid price.");
+      if (stockQty !== null && (!Number.isSafeInteger(stockQty) || stockQty < reservedQty)) throw new Error("Variant stock must be a whole number and cannot be lower than its reserved quantity.");
+      if (lowStockThreshold !== null && (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0)) throw new Error("Variant low-stock threshold must be a whole number of zero or more.");
+      const available = stockQty === null ? Boolean(row.querySelector("[data-variant-available]").checked) : stockQty - reservedQty > 0;
+      return {
+        id: row.dataset.variantId || "var_" + crypto.randomUUID().replaceAll("-", ""),
+        sku: row.querySelector("[data-variant-sku]").value.trim() || null,
+        name: size,
+        sizeLabel: size,
+        priceMinor: HerboraContracts.toMinorUnits(Math.round(price)),
+        stockQty,
+        reservedQty,
+        lowStockThreshold,
+        isAvailable: available
+      };
+    });
+  };
+  get("addProductVariant")?.addEventListener("click", () => {
+    const container = get("additionalProductVariants");
+    if (container) container.insertAdjacentHTML("beforeend", variantRowMarkup({ isAvailable: true }));
+  });
+  get("additionalProductVariants")?.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-remove-product-variant]");
+    if (remove) remove.closest("[data-product-variant-row]")?.remove();
+  });
+  get("additionalProductVariants")?.addEventListener("input", (event) => {
+    if (!event.target.matches("[data-variant-stock]")) return;
+    const row = event.target.closest("[data-product-variant-row]");
+    const available = row?.querySelector("[data-variant-available]");
+    if (!available) return;
+    const hasQuantity = event.target.value.trim() !== "";
+    available.disabled = hasQuantity;
+    if (hasQuantity) available.checked = Number(event.target.value) > (Number(row.dataset.reservedQty) || 0);
+  });
 
   const openProductDialog = (product = null) => {
     const form = get("productForm");
@@ -188,25 +271,42 @@
     get("productDialogTitle").textContent = product ? "Edit product" : "Add a product";
     get("productName").value = product?.name || "";
     get("productCategory").value = product?.category || "";
-    get("productPrice").value = product ? String(product.price) : "";
-    get("productSize").value = product?.size || "";
+    const primaryVariant = product?.variants?.[0] || null;
+    get("productPrice").value = product ? String(HerboraContracts.fromMinorUnits(primaryVariant?.priceMinor) ?? product.price) : "";
+    get("productSize").value = primaryVariant?.sizeLabel || product?.size || "";
+    get("productStockQty").value = primaryVariant?.stockQty == null ? "" : String(primaryVariant.stockQty);
+    get("productLowStockThreshold").value = primaryVariant?.lowStockThreshold == null ? "" : String(primaryVariant.lowStockThreshold);
     get("productImage").value = product?.image || "";
     get("productDescription").value = product?.description || "";
-    get("productInStock").checked = product ? Boolean(product.inStock) : true;
+    get("productInStock").checked = primaryVariant ? Boolean(primaryVariant.isAvailable) : true;
+    get("productInStock").disabled = primaryVariant?.stockQty != null;
+    renderAdditionalVariants(product?.variants?.slice(1) || []);
     get("productIsFeatured").checked = Boolean(product?.featured);
     get("productBest").checked = Boolean(product?.best);
     get("productDialog").showModal();
     get("productName").focus();
   };
 
+  get("productStockQty")?.addEventListener("input", () => {
+    const hasQuantity = get("productStockQty").value.trim() !== "";
+    get("productInStock").disabled = hasQuantity;
+    if (hasQuantity) get("productInStock").checked = Number(get("productStockQty").value) > 0;
+  });
+
   const makeProduct = (formValues, current) => {
     const name = formValues.name.trim();
     const category = categories.find((item) => item.id === formValues.category);
     const price = Number(formValues.price);
     const size = formValues.size.trim();
+    const stockText = String(formValues.stockQty ?? "").trim();
+    const thresholdText = String(formValues.lowStockThreshold ?? "").trim();
+    const stockQty = stockText === "" ? null : Number(stockText);
+    const lowStockThreshold = thresholdText === "" ? null : Number(thresholdText);
     if (!name || !category || !Number.isFinite(price) || price <= 0 || !size) {
       throw new Error("Enter a product name, category, valid price and pack size.");
     }
+    if (stockQty !== null && (!Number.isSafeInteger(stockQty) || stockQty < 0)) throw new Error("Stock quantity must be a whole number of zero or more.");
+    if (lowStockThreshold !== null && (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0)) throw new Error("Low-stock threshold must be a whole number of zero or more.");
     const image = safeImageUrl(formValues.image);
     if (formValues.image.trim() && !image) throw new Error("Use a valid HTTP or HTTPS image URL.");
     let slug = slugify(name);
@@ -215,17 +315,38 @@
       product.id !== current?.id && product.slug === candidate
     );
     if (slugUsed(slug)) slug += "-" + (current?.id || (Math.max(0, ...products.map((p) => Number(p.id) || 0)) + 1));
+    const id = String(current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1));
+    const currentVariant = current?.variants?.[0] || {};
+    const reservedQty = Number.isSafeInteger(currentVariant.reservedQty) ? currentVariant.reservedQty : 0;
+    if (stockQty !== null && stockQty < reservedQty) throw new Error("Stock quantity cannot be lower than units already reserved.");
+    const available = stockQty === null ? Boolean(formValues.inStock) : stockQty - reservedQty > 0;
+    const additionalVariants = Array.isArray(formValues.additionalVariants) ? formValues.additionalVariants : [];
+    const sizeKeys = [size, ...additionalVariants.map((variant) => variant.sizeLabel)].map((value) => value.trim().toLowerCase());
+    if (new Set(sizeKeys).size !== sizeKeys.length) throw new Error("Each product pack size must be unique.");
+    const primaryVariant = {
+      id: currentVariant.id || "var_" + String(id) + "_default",
+      sku: currentVariant.sku || null,
+      name: size,
+      sizeLabel: size,
+      priceMinor: HerboraContracts.toMinorUnits(Math.round(price)),
+      stockQty,
+      reservedQty,
+      lowStockThreshold,
+      isAvailable: available
+    };
     return {
       ...(current || {}),
-      id: current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1),
+      id,
       slug,
       name,
       category: category.id,
+      categoryId: category.id,
       price: Math.round(price),
       size,
+      variants: [primaryVariant, ...additionalVariants],
       description: formValues.description.trim(),
       image,
-      inStock: Boolean(formValues.inStock),
+      inStock: available,
       featured: Boolean(formValues.featured),
       best: Boolean(formValues.best),
       tone: current?.tone || "#355b40",
@@ -252,6 +373,9 @@
         category: get("productCategory").value,
         price: get("productPrice").value,
         size: get("productSize").value,
+        stockQty: get("productStockQty").value,
+        lowStockThreshold: get("productLowStockThreshold").value,
+        additionalVariants: collectAdditionalVariants(),
         image: get("productImage").value,
         description: get("productDescription").value,
         inStock: get("productInStock").checked,
@@ -271,10 +395,10 @@
   });
 
   const findOrderReference = (id) => safeArray(read("herbora_orders", [])).some((order) =>
-    safeArray(order.items).some((item) => Number(item.id) === Number(id))
+    safeArray(order.items).some((item) => String(item.productId ?? item.id) === String(id))
   );
   const hasReviewRecords = (id) => safeArray(read("herbora_reviews", [])).some((review) =>
-    Number(review.productId) === Number(id)
+    String(review.productId) === String(id)
   );
 
   get("productsTableBody")?.addEventListener("click", (event) => {
@@ -283,16 +407,20 @@
     const feature = event.target.closest("[data-feature-product]");
     const remove = event.target.closest("[data-delete-product]");
     if (edit) {
-      const product = products.find((item) => item.id === Number(edit.dataset.editProduct));
+      const product = products.find((item) => String(item.id) === String(edit.dataset.editProduct));
       if (product) openProductDialog(product);
       return;
     }
     if (stock || feature) {
-      const id = Number((stock || feature).dataset.stockProduct || (feature || stock).dataset.featureProduct);
-      products = products.map((product) => product.id === id
-        ? { ...product, ...(stock ? { inStock: !product.inStock } : { featured: !product.featured }) }
-        : product
-      );
+      const id = String((stock || feature).dataset.stockProduct || (feature || stock).dataset.featureProduct);
+      products = products.map((product) => {
+        if (String(product.id) !== id) return product;
+        if (!stock) return { ...product, featured: !product.featured };
+        const available = !product.inStock;
+        const variants = [...(product.variants || [])];
+        if (variants[0]) variants[0] = { ...variants[0], stockQty: available ? null : 0, reservedQty: 0, isAvailable: available };
+        return { ...product, variants, inStock: available };
+      });
       if (persistProducts()) {
         renderProducts();
         notify(stock ? "Product availability updated." : "Featured status updated.");
@@ -300,8 +428,8 @@
       return;
     }
     if (remove) {
-      const id = Number(remove.dataset.deleteProduct);
-      const product = products.find((item) => item.id === id);
+      const id = String(remove.dataset.deleteProduct);
+      const product = products.find((item) => String(item.id) === id);
       if (!product) return;
       if (findOrderReference(id) || hasReviewRecords(id)) {
         notify("This product has order or review history. Mark it out of stock instead to preserve those records.");
@@ -309,7 +437,7 @@
       }
       const accepted = window.confirm('Delete "' + product.name + '" from the catalogue?');
       if (!accepted) return;
-      products = products.filter((item) => item.id !== id);
+      products = products.filter((item) => String(item.id) !== id);
       if (persistProducts()) {
         renderProducts();
         notify("Product removed from the catalogue.");

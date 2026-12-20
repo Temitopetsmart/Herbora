@@ -120,6 +120,18 @@ const HERBORA = {
       tone: "#A98B5D",
       image: "",
     },
+    {
+      id: 9, slug: "bitter-leaf-blend", name: "Bitter Leaf Blend", category: "blends", price: 4800, size: "500 ml", inStock: true, featured: false, best: false, tone: "#35532E", image: "",
+    },
+    {
+      id: 10, slug: "scent-leaf-tea", name: "Scent Leaf Tea", category: "teas", price: 2600, size: "20 bags", inStock: true, featured: false, best: false, tone: "#5F7A3A", image: "",
+    },
+    {
+      id: 11, slug: "dried-ginger-slices", name: "Dried Ginger Slices", category: "dried", price: 1800, size: "150 g", inStock: true, featured: false, best: false, tone: "#A9803F", image: "",
+    },
+    {
+      id: 12, slug: "herbal-black-soap", name: "Herbal Black Soap", category: "care", price: 1500, size: "150 g", inStock: true, featured: false, best: false, tone: "#3A2E24", image: "",
+    },
   ],
 
 };
@@ -131,63 +143,8 @@ const money = (amount) =>
     maximumFractionDigits: 0,
   }).format(amount);
 
-const findProduct = (id) => HERBORA.products.find((p) => p.id === Number(id));
-
-/* ===== Phase 2 data ===== */
-HERBORA.products.push(
-  {
-    id: 9,
-    slug: "bitter-leaf-blend",
-    name: "Bitter Leaf Blend",
-    category: "blends",
-    price: 4800,
-    size: "500 ml",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#35532E",
-    image: "",
-  },
-  {
-    id: 10,
-    slug: "scent-leaf-tea",
-    name: "Scent Leaf Tea",
-    category: "teas",
-    price: 2600,
-    size: "20 bags",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#5F7A3A",
-    image: "",
-  },
-  {
-    id: 11,
-    slug: "dried-ginger-slices",
-    name: "Dried Ginger Slices",
-    category: "dried",
-    price: 1800,
-    size: "150 g",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#A9803F",
-    image: "",
-  },
-  {
-    id: 12,
-    slug: "herbal-black-soap",
-    name: "Herbal Black Soap",
-    category: "care",
-    price: 1500,
-    size: "150 g",
-    inStock: true,
-    featured: false,
-    best: false,
-    tone: "#3A2E24",
-    image: "",
-  },
-);
+const findProduct = (id) => HERBORA.products.find((p) => String(p.id) === String(id) && p.status !== "archived");
+const moneyMinor = (amountMinor) => HerboraContracts.formatMoneyMinor(amountMinor, HERBORA.config.locale, HERBORA.config.currency);
 
 // Neutral placeholder descriptions. No health claims.
 const descriptions = {
@@ -248,44 +205,33 @@ HERBORA.productReviews = {
 
     if (Array.isArray(savedProducts)) {
       HERBORA.products = savedProducts.filter((product) =>
-        product && Number.isFinite(Number(product.id)) &&
+        product && String(product.id ?? "").trim() &&
         typeof product.slug === "string" && typeof product.name === "string" &&
-        typeof product.category === "string"
+        (typeof product.categoryId === "string" || typeof product.category === "string")
       ).map((product) => ({
         ...product,
-        id: Number(product.id),
-        price: Math.max(0, Number(product.price) || 0),
-        inStock: Boolean(product.inStock),
-        featured: Boolean(product.featured),
-        best: Boolean(product.best),
-        size: String(product.size || ""),
+        id: String(product.id),
         description: String(product.description || ""),
-        image: String(product.image || ""),
       }));
     }
   } catch (error) {
     console.warn("Herbora catalogue preview data could not be loaded.", error);
   }
+  HERBORA.categories = HERBORA.categories.map((category) => HerboraContracts.categoryViewModel(category));
+  HERBORA.products = HERBORA.products.map((product) => HerboraContracts.productViewModel({
+    ...product,
+    description: product.description || descriptions[String(product.id)] || "",
+  }, HERBORA.categories));
 })();
 
 
-/* Store profile overrides from the Phase 5 browser settings preview. */
+/* Store profile overrides from the local settings driver. */
 (() => {
   try {
     const saved = JSON.parse(localStorage.getItem("herbora_store_settings"));
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return;
-    const fields = {
-      storeName: "name",
-      email: "email",
-      phone: "phone",
-      whatsapp: "whatsapp",
-      address: "address",
-    };
-    Object.entries(fields).forEach(([source, target]) => {
-      if (typeof saved[source] === "string" && saved[source].trim()) {
-        HERBORA.config[target] = saved[source].trim();
-      }
-    });
+    const settings = HerboraContracts.settingsViewModel(saved);
+    Object.assign(HERBORA.config, settings, { name: settings.storeName });
   } catch (error) {
     console.warn("Herbora store settings could not be loaded.", error);
   }

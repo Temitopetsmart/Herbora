@@ -11,8 +11,8 @@
   if(!reportsPage&&!settingsPage&&!accessPage)return;
   const $=id=>document.getElementById(id);
   const arr=x=>Array.isArray(x)?x:[];
-  const read=(key,fallback=[])=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
-  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this change.");return false;}};
+  const read=(key,fallback=[])=>{try{const value=JSON.parse(localStorage.getItem(key))??fallback;if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));if(key==="herbora_categories"&&Array.isArray(value))return value.map(category=>HerboraContracts.categoryViewModel(category));if(key==="herbora_products"&&Array.isArray(value))return value.map(product=>HerboraContracts.productViewModel(product,HERBORA.categories));if(key==="herbora_users"&&Array.isArray(value))return value.map(user=>HerboraContracts.userViewModel(user));if(key==="herbora_store_settings"&&value&&typeof value==="object")return HerboraContracts.settingsViewModel(value);return value;}catch{return fallback;}};
+  const save=(key,value)=>{try{const persisted=key==="herbora_store_settings"?HerboraContracts.normaliseSettingsDto(value):value;localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this change.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
   const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
@@ -158,11 +158,16 @@
     const fee=Number($("settingPaidFee").value),daysAhead=Number($("settingDaysAhead").value);
     if(!Number.isFinite(fee)||fee<0||!Number.isInteger(daysAhead)||daysAhead<1||daysAhead>90)return toast("Check the consultation fee and booking window.");
     const value={storeName,email,phone,whatsapp,address,consultDays:days,consultTimes:times,paidFee:fee,daysAhead};
-    if(save("herbora_store_settings",value))toast("Store settings saved for this browser.");
+    if(save("herbora_store_settings",value)){
+      Object.assign(HERBORA.config,HerboraContracts.settingsViewModel(value),{name:storeName});
+      toast("Store settings saved for this browser.");
+    }
   }
   function resetSettings(){
     if(!confirm("Restore the sample store settings in this browser?"))return;
-    localStorage.removeItem("herbora_store_settings");applySettingsToForm();toast("Demo settings restored.");
+    localStorage.removeItem("herbora_store_settings");
+    Object.assign(HERBORA.config,HerboraContracts.settingsViewModel({}),{name:"Herbora"});
+    applySettingsToForm();toast("Demo settings restored.");
   }
 
   /* ===== Team roster, permission reference and launch checklist ===== */

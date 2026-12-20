@@ -48,16 +48,22 @@ for (const file of html) {
       errors.push('Missing crossorigin="anonymous" on vendor asset in ' + relative(file) + ": " + vendorUrl);
     }
   }
-  const expectedSweetAlertUrl = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
-  if (source.includes("sweetalert2") && !source.includes(expectedSweetAlertUrl)) {
-    errors.push("Invalid or malformed pinned SweetAlert2 URL in " + relative(file) + ".");
-  }
-  if (source.includes("sweetalert2.all.min.js.26.25")) {
-    errors.push("Malformed duplicated SweetAlert2 asset path in " + relative(file) + ".");
-  }
-
   if (/sweetalert2@11(?:["'/]|$)/i.test(source)) {
     errors.push("Floating SweetAlert2 major-version CDN reference in " + relative(file) + ".");
+  }
+  const expectedSweetAlertUrl = "https://cdn.jsdelivr.net/npm/sweetalert2@11.26.25/dist/sweetalert2.all.min.js";
+  const sweetalertUrls = [...source.matchAll(/https:\/\/[^\s"']*sweetalert2[^\s"']*/gi)].map((match) => match[0]);
+  for (const url of sweetalertUrls) {
+    if (url !== expectedSweetAlertUrl) {
+      errors.push("Unexpected or malformed SweetAlert2 URL in " + relative(file) + ": " + url);
+    }
+  }
+
+  const scriptSources = [...source.matchAll(/<script\b[^>]*src=["']([^"']+)["'][^>]*>/gi)].map((match) => match[1]);
+  const dataScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/data\.js$/.test(src));
+  const contractsScriptIndex = scriptSources.findIndex((src) => /\/assets\/js\/core\/contracts\.js$/.test(src));
+  if (dataScriptIndex >= 0 && (contractsScriptIndex < 0 || contractsScriptIndex > dataScriptIndex)) {
+    errors.push("Canonical contracts must load before data.js in " + relative(file));
   }
 
   const references = [

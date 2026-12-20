@@ -9,11 +9,12 @@ The preview must not collect real customer information, real passwords, payment 
 ## Current frontend safeguards
 
 - Customer registration validates name, email, phone and password length before saving a demo account.
-- Demo password values are transformed with Web Crypto PBKDF2 and a unique salt. This does not make browser-stored accounts production-secure.
+- Demo password values are transformed with Web Crypto PBKDF2 and a unique salt. Demo credentials are stored separately from canonical user profiles in `herbora_demo_credentials`; both remain browser-readable and are not production-secure.
+- Canonical user profiles contain no password salt or hash. Saved addresses have stable IDs and created/updated audit timestamps.
 - Customer login state is tab-scoped with sessionStorage rather than a persistent localStorage session.
 - Return URLs are restricted to known local storefront pages.
 - Password inputs have show/hide controls and browser autocomplete hints.
-- Basket quantities are restricted to positive integers with a per-product maximum.
+- Basket lines use string product and variant IDs. Quantities are restricted to positive integers and the selected variant’s sellable stock, with a preview maximum of 20.
 - Basket storage failures are surfaced to the user instead of silently claiming a save succeeded.
 - Customer-provided text should be escaped before being inserted into HTML.
 - Admin preview entry clearly states that it is not authentication or access control.
@@ -25,7 +26,7 @@ The preview must not collect real customer information, real passwords, payment 
 Before backend integration, verify these end-to-end journeys on desktop and mobile:
 
 1. Browse, search, filter and sort products.
-2. Open product details, inspect images and availability, and add valid quantities to the basket.
+2. Open product details, choose a pack-size variant, inspect its price and availability, and add valid quantities to the basket.
 3. Change quantities, remove items, empty the basket and recover from an empty state.
 4. Register, log in, log out, use the password visibility control and test invalid form states.
 5. Confirm that the forgot-password screen does not imply an email was sent.

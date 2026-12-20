@@ -9,14 +9,17 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("review eligibility requires a paid delivered or collected order containing the product", () => {
   const source = read("assets/js/reviews.js");
-  const expression = source.match(/const delivered = \(\) => (.*);/)?.[1];
-  assert.ok(expression, "review eligibility function should exist");
+  const declaration = source.match(/const eligibleOrder = \(\) => \{[\s\S]*?\n  \};/)?.[0].replace("const eligibleOrder = ", "").replace(/;\s*$/, "");
+  assert.ok(declaration, "review eligibility function should exist");
 
-  const eligible = (order) => vm.runInNewContext("(() => " + expression + ")()", {
-    user: { id: "customer-1" },
-    Orders: { forUser: () => order ? [order] : [] },
-    product: { id: 7 },
-  });
+  const eligible = (order) => {
+    const fn = vm.runInNewContext("(" + declaration + ")", {
+      user: { id: "customer-1" },
+      Orders: { forUser: () => order ? [order] : [] },
+      product: { id: 7 },
+    });
+    return fn();
+  };
 
   const base = { paymentStatus: "paid", items: [{ id: 7, qty: 1 }] };
   assert.equal(Boolean(eligible({ ...base, status: "Delivered" })), true);
@@ -97,7 +100,7 @@ test("customer and catalogue HTML sinks escape dynamic values", () => {
 
   assert.ok(cart.includes('aria-label="View ${esc(p.name)}"'));
   assert.ok(cart.includes("<strong>${esc(p.name)}</strong>"));
-  assert.ok(cart.includes("${esc(p.size)} &middot;"));
+  assert.ok(cart.includes("${esc(variant.sizeLabel || p.size)} &middot;"));
   assert.ok(cart.includes('aria-label="Remove ${esc(p.name)}"'));
   assert.ok(checkout.includes("${esc(HERBORA.config.address)}"));
   assert.ok(checkout.includes("<span>${esc(label)}</span><span>${esc(amount)}</span>"));

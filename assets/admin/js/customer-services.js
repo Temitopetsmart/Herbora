@@ -9,8 +9,8 @@
   if (!customersPage && !bookingsPage && !reviewsPage) return;
   const $=id=>document.getElementById(id);
   const arr=value=>Array.isArray(value)?value:[];
-  const read=key=>{try{return JSON.parse(localStorage.getItem(key))??[];}catch{return [];}};
-  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this update.");return false;}};
+  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));if(key==="herbora_users"&&Array.isArray(value))return value.map(user=>HerboraContracts.userViewModel(user));return value;}catch{return [];}};
+  const save=(key,value)=>{try{let persisted=value;if(key==="herbora_bookings"&&Array.isArray(value))persisted=value.map(booking=>HerboraContracts.normaliseBookingDto(booking));localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this update.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
   const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
@@ -19,8 +19,8 @@
   function toast(message){const el=$("adminToast");if(!el)return;el.textContent=message;el.classList.add("is-visible");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("is-visible"),3000);}
   const open=id=>$(id)?.showModal?.();
   const close=id=>{if($(id)?.open)$(id).close();};
-  const payLabel=s=>({paid:"Paid (simulated)",pending:"Pending",failed:"Failed",cancelled:"Cancelled","not required":"Not required"}[String(s||"").toLowerCase()]||"Not recorded");
-  const payBadge=s=>'<span class="admin-payment-badge '+(s==="paid"||s==="not required"?"payment-paid":s==="pending"?"payment-pending":"payment-cancelled")+'">'+esc(payLabel(s))+"</span>";
+  const payLabel=s=>({paid:"Paid (simulated)",pending:"Pending",failed:"Failed",cancelled:"Cancelled","not required":"Not required",not_required:"Not required"}[String(s||"").toLowerCase()]||"Not recorded");
+  const payBadge=s=>'<span class="admin-payment-badge '+(s==="paid"||s==="not required"||s==="not_required"?"payment-paid":s==="pending"?"payment-pending":"payment-cancelled")+'">'+esc(payLabel(s))+"</span>";
   const badge=s=>{const v=String(s||"Not recorded"),c=["Confirmed","published"].includes(v)?"service-good":v==="Completed"?"service-complete":["Cancelled","rejected"].includes(v)?"service-muted":["Awaiting payment","pending"].includes(v)?"service-pending":"service-muted";return '<span class="admin-service-badge '+c+'">'+esc(({pending:"Awaiting review",published:"Published",rejected:"Rejected"}[v]||v))+"</span>";};
   const productName=id=>arr(typeof HERBORA!=="undefined"?HERBORA.products:[]).find(p=>String(p.id)===String(id))?.name||"Product no longer in catalogue";
   const bookingKind=b=>b.type==="paid"?"Paid consultation":"Free consultation";
@@ -101,24 +101,34 @@
     const all=bookings(),current=all.find(x=>x.ref===ref);if(!current)return toast("Booking not found.");
     if(next==="Completed"&&(current.status!=="Confirmed"||!Number.isFinite(apptTime(current))||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
     if(next==="Cancelled"&&["Cancelled","Completed"].includes(current.status))return toast("This booking is already closed.");
-    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:next,adminUpdatedAt:new Date().toISOString()}:x))){
+    const now=new Date().toISOString(),statusCode=HerboraContracts.normaliseConsultationStatus(next);
+    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,holdExpiresAt:statusCode==="cancelled"?null:x.holdExpiresAt,holdUntil:statusCode==="cancelled"?0:x.holdUntil,updatedAt:now,updated:now,updatedBy:null}:x))){
       close("bookingDialog");renderBookings();toast(next==="Completed"?"Consultation marked as completed.":"Booking cancelled. Payment status was not changed.");
     }
   }
 
   /* Review moderation. Rejected reviews are retained but hidden from storefront output. */
-  const reviews=()=>arr(read("herbora_reviews")),reports=()=>arr(read("herbora_reports")).map(String);
+  const reviews=()=>arr(read("herbora_reviews")).filter(item=>item&&typeof item==="object").map(item=>({
+    ...item,id:String(item.id||""),productId:String(item.productId??""),userId:String(item.userId??""),
+    status:HerboraContracts.normaliseReviewStatus(item.status),
+    createdAt:HerboraContracts.toIsoUtc(item.createdAt)||HerboraContracts.legacyDateToIso(item.date),
+    updatedAt:HerboraContracts.toIsoUtc(item.updatedAt)||HerboraContracts.toIsoUtc(item.createdAt)||HerboraContracts.legacyDateToIso(item.date)
+  }));
+  const reportRows=()=>arr(read("herbora_reports")).map(item=>typeof item==="string"?{
+    id:"legacy-"+item,reviewId:String(item),reporterUserId:null,reason:"legacy_report",status:"open",createdAt:null,updatedAt:null
+  }:item).filter(item=>item&&typeof item==="object");
+  const reports=()=>reportRows().filter(item=>item.status==="open").map(item=>String(item.reviewId));
   function renderReviews(){
     const all=reviews(),flags=reports(),q=$("reviewSearch").value.trim().toLowerCase(),status=$("reviewStatusFilter").value,product=$("reviewProductFilter").value,sort=$("reviewSort").value;
     $("reviewTotal").textContent=all.length;$("reviewPending").textContent=all.filter(x=>(x.status||"pending")==="pending").length;
     $("reviewPublished").textContent=all.filter(x=>x.status==="published").length;$("reviewReported").textContent=all.filter(x=>flags.includes(String(x.id))).length;
     $("reviewCount").textContent=all.length+" records";
-    let list=all.filter(r=>[r.name,r.text,productName(r.productId),r.date].join(" ").toLowerCase().includes(q)&&(!status||(r.status||"pending")===status)&&(!product||String(r.productId)===product));
+    let list=all.filter(r=>[r.name,r.text,productName(r.productId),r.createdAt||r.date].join(" ").toLowerCase().includes(q)&&(!status||(r.status||"pending")===status)&&(!product||String(r.productId)===product));
     list.sort((a,b)=>sort==="rating-high"?Number(b.rating)-Number(a.rating):sort==="rating-low"?Number(a.rating)-Number(b.rating):
       sort==="oldest"?(Date.parse(a.createdAt||a.date||"")||0)-(Date.parse(b.createdAt||b.date||"")||0):(Date.parse(b.createdAt||b.date||"")||0)-(Date.parse(a.createdAt||a.date||"")||0));
     $("reviewsTableBody").innerHTML=list.length?list.map(r=>{
       const flagged=flags.includes(String(r.id)),rating=Math.max(0,Math.min(5,Number(r.rating)||0)),short=String(r.text||"No text supplied");
-      return '<tr><td><button class="admin-review-preview" type="button" data-view-review="'+esc(r.id)+'">'+esc(short.length>95?short.slice(0,95)+"…":short)+'</button><small class="admin-order-subref">'+esc(date(r.date))+'</small></td>'+
+      return '<tr><td><button class="admin-review-preview" type="button" data-view-review="'+esc(r.id)+'">'+esc(short.length>95?short.slice(0,95)+"…":short)+'</button><small class="admin-order-subref">'+esc(date(r.createdAt||r.date))+'</small></td>'+
         '<td>'+esc(r.name||"Customer")+'</td><td>'+esc(productName(r.productId))+'</td><td><span class="admin-review-stars">'+ "★".repeat(rating)+"☆".repeat(5-rating)+'</span></td>'+
         '<td>'+badge(r.status||"pending")+'</td><td>'+(flagged?'<span class="admin-review-reported"><i class="fa-regular fa-flag"></i> Reported</span>':"—")+'</td>'+
         '<td class="text-end"><button class="admin-order-view-btn" type="button" data-view-review="'+esc(r.id)+'">Review</button></td></tr>';
@@ -129,7 +139,7 @@
     const r=reviews().find(x=>String(x.id)===String(id));if(!r)return toast("Review not found.");
     const flagged=reports().includes(String(r.id)),rating=Math.max(0,Math.min(5,Number(r.rating)||0)),state=r.status||"pending";
     $("reviewDialogTitle").textContent="Review · "+productName(r.productId);
-    $("reviewDialogBody").innerHTML='<div class="admin-detail-profile"><span class="admin-detail-avatar"><i class="fa-regular fa-star"></i></span><div><h3>'+esc(r.name||"Customer")+'</h3><p>'+esc(date(r.date))+' · '+esc(productName(r.productId))+'</p></div></div>'+
+    $("reviewDialogBody").innerHTML='<div class="admin-detail-profile"><span class="admin-detail-avatar"><i class="fa-regular fa-star"></i></span><div><h3>'+esc(r.name||"Customer")+'</h3><p>'+esc(date(r.createdAt||r.date))+' · '+esc(productName(r.productId))+'</p></div></div>'+
       '<div class="admin-review-rating-large"><span>'+"★".repeat(rating)+"☆".repeat(5-rating)+'</span><strong>'+rating+'.0 / 5</strong></div>'+
       '<section class="admin-detail-section"><h3>Customer review</h3><p class="admin-detail-quote">'+esc(r.text||"No review text supplied.")+'</p></section>'+
       '<section class="admin-detail-section"><h3>Moderation status</h3><p>'+badge(state)+(flagged?' <span class="admin-review-reported ms-2"><i class="fa-regular fa-flag"></i> Reported by a shopper</span>':"")+'</p></section>'+
@@ -146,11 +156,17 @@
   }
   function moderateReview(id,next){
     const all=reviews();if(!all.some(x=>String(x.id)===String(id)))return toast("Review not found.");
-    if(!save("herbora_reviews",all.map(x=>String(x.id)===String(id)?{...x,status:next,moderatedAt:new Date().toISOString()}:x)))return;
-    if(next==="rejected")save("herbora_reports",reports().filter(x=>x!==String(id)));
+    const now=new Date().toISOString();
+    if(!save("herbora_reviews",all.map(x=>String(x.id)===String(id)?{...x,status:next,moderatedAt:now,moderatedBy:null,updatedAt:now,updatedBy:null}:x)))return;
+    if(next==="rejected")save("herbora_reports",reportRows().map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item));
     close("reviewDialog");renderReviews();toast(next==="published"?"Review approved and published.":"Review rejected and hidden.");
   }
-  function dismissReport(id){if(save("herbora_reports",reports().filter(x=>x!==String(id)))){close("reviewDialog");renderReviews();toast("Report dismissed. The review remains published.");}}
+  function dismissReport(id){
+    const now=new Date().toISOString(),rows=reportRows();
+    if(save("herbora_reports",rows.map(item=>String(item.reviewId)===String(id)&&item.status==="open"?{...item,status:"dismissed",updatedAt:now,updatedBy:null}:item))){
+      close("reviewDialog");renderReviews();toast("Report dismissed. The review remains published.");
+    }
+  }
 
   if(customersPage){
     $("customerSearch").addEventListener("input",renderCustomers);

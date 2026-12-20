@@ -2,7 +2,7 @@
 (() => {
   const page = document.getElementById("productPage");
   const slug = new URLSearchParams(location.search).get("slug");
-  const product = HERBORA.products.find((item) => item.slug === slug);
+  const product = HERBORA.products.find((item) => item.slug === slug && item.status !== "archived");
 
   if (!product) {
     page.innerHTML = `
@@ -18,6 +18,11 @@
   document.title = `${product.name} | ${HERBORA.config.name}`;
 
   const gallery = productGallery(product);
+  const variants = Array.isArray(product.variants) ? product.variants : [];
+  const variantLimit = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
+  let selectedVariant = variants.find((variant) => variant.isAvailable && variantLimit(variant) > 0) || variants[0] || null;
+  const variantPrice = (variant) => HerboraContracts.fromMinorUnits(variant?.priceMinor) ?? product.price;
+  const hasAvailableVariant = variants.some((variant) => variant.isAvailable && variantLimit(variant) > 0);
   let activeImage = 0;
   let quantity = 1;
 
@@ -26,7 +31,7 @@
     (image.illustrative ? '<span class="gallery-disclaimer">Illustrative preview</span>' : "");
 
   const related = HERBORA.products
-    .filter((item) => item.category === product.category && item.id !== product.id)
+    .filter((item) => item.status !== "archived" && item.category === product.category && item.id !== product.id)
     .slice(0, 4);
 
   const recentKey = "herbora_recent";
@@ -99,15 +104,16 @@
             <span class="meta">Customer reviews will appear here.</span>
             <a class="link-herb" href="#reviews">Read reviews</a>
           </div>
-          <p class="product-detail-price">${money(product.price)}</p>
+          ${variants.length > 1 ? '<div class="mb-3"><label class="form-label" for="productVariant">Choose pack size</label><select class="form-select" id="productVariant">' + variants.map((variant) => '<option value="' + esc(variant.id) + '" ' + (String(variant.id) === String(selectedVariant?.id) ? "selected" : "") + ' ' + (variant.isAvailable && variantLimit(variant) > 0 ? "" : "disabled") + '>' + esc(variant.sizeLabel) + " — " + money(variantPrice(variant)) + (variant.isAvailable ? "" : " — Out of stock") + '</option>').join("") + '</select></div>' : ""}
+          <p class="product-detail-price" id="productPrice">${money(variantPrice(selectedVariant))}</p>
           <p class="product-detail-description" id="productDescription">${esc(product.description || "Product information will be added soon.")}</p>
-          <div class="product-availability ${product.inStock ? "available" : "unavailable"}">
-            <i class="fa-solid ${product.inStock ? "fa-circle-check" : "fa-circle-xmark"}"></i>
-            ${product.inStock ? "Available to order" : "Currently unavailable"}
-            <span>${esc(product.size)}</span>
+          <div class="product-availability ${selectedVariant?.isAvailable ? "available" : "unavailable"}" id="productAvailability">
+            <i class="fa-solid ${selectedVariant?.isAvailable ? "fa-circle-check" : "fa-circle-xmark"}" id="productAvailabilityIcon"></i>
+            <span id="productAvailabilityText">${selectedVariant?.isAvailable ? "Available to order" : "Currently unavailable"}</span>
+            <span id="productSizeLabel">${esc(selectedVariant?.sizeLabel || product.size)}</span>
           </div>
 
-          ${product.inStock ? `
+          ${hasAvailableVariant ? `
             <div class="product-buy-panel">
               <div class="quantity-control" aria-label="Choose quantity">
                 <button type="button" data-step="-1" aria-label="Decrease quantity" disabled>−</button>
@@ -135,7 +141,7 @@
               <div id="productDescriptionPanel" class="accordion-collapse collapse show" data-bs-parent="#productInfoAccordion">
                 <div class="accordion-body">
                   <p>${esc(product.description || "Product information will be added soon.")}</p>
-                  <p class="mb-0"><strong>Pack size:</strong> ${esc(product.size)}<br><strong>Category:</strong> ${esc(categoryName(product.category))}</p>
+                  <p class="mb-0"><strong>Pack size:</strong> <span id="productInfoSize">${esc(selectedVariant?.sizeLabel || product.size)}</span><br><strong>Category:</strong> ${esc(categoryName(product.category))}</p>
                 </div>
               </div>
             </div>
@@ -157,9 +163,38 @@
 
   const updateQuantity = () => {
     const output = document.getElementById("quantity");
+    const max = variantLimit(selectedVariant);
+    if (max > 0) quantity = Math.min(quantity, max);
     if (output) output.textContent = String(quantity);
     const decrease = page.querySelector('[data-step="-1"]');
+    const increase = page.querySelector('[data-step="1"]');
     if (decrease) decrease.disabled = quantity <= 1;
+    if (increase) increase.disabled = max < 1 || quantity >= max;
+  };
+
+  const updateVariantUI = () => {
+    const available = Boolean(selectedVariant?.isAvailable && variantLimit(selectedVariant) > 0);
+    const price = document.getElementById("productPrice");
+    const size = document.getElementById("productSizeLabel");
+    const infoSize = document.getElementById("productInfoSize");
+    const availability = document.getElementById("productAvailability");
+    const availabilityText = document.getElementById("productAvailabilityText");
+    const availabilityIcon = document.getElementById("productAvailabilityIcon");
+    const addButton = document.getElementById("addToCart");
+    if (price) price.textContent = money(variantPrice(selectedVariant));
+    if (size) size.textContent = selectedVariant?.sizeLabel || product.size;
+    if (infoSize) infoSize.textContent = selectedVariant?.sizeLabel || product.size;
+    if (availability) {
+      availability.classList.toggle("available", available);
+      availability.classList.toggle("unavailable", !available);
+    }
+    if (availabilityText) availabilityText.textContent = available ? "Available to order" : "Currently unavailable";
+    if (availabilityIcon) availabilityIcon.className = "fa-solid " + (available ? "fa-circle-check" : "fa-circle-xmark");
+    if (addButton) {
+      addButton.disabled = !available;
+      addButton.innerHTML = available ? '<i class="fa-solid fa-bag-shopping me-2"></i> Add to basket' : "Currently unavailable";
+    }
+    updateQuantity();
   };
 
   const showImage = (index) => {
@@ -173,6 +208,14 @@
     });
   };
 
+  page.addEventListener("change", (event) => {
+    if (event.target.id === "productVariant") {
+      selectedVariant = variants.find((variant) => String(variant.id) === String(event.target.value)) || selectedVariant;
+      quantity = 1;
+      updateVariantUI();
+    }
+  });
+
   page.addEventListener("click", (event) => {
     const thumb = event.target.closest("[data-thumb]");
     if (thumb) {
@@ -182,13 +225,13 @@
 
     const step = event.target.closest("[data-step]");
     if (step) {
-      quantity = Math.min(20, Math.max(1, quantity + Number(step.dataset.step)));
+      quantity = Math.min(variantLimit(selectedVariant), Math.max(1, quantity + Number(step.dataset.step)));
       updateQuantity();
       return;
     }
 
-    if (event.target.closest("#addToCart")) {
-      Cart.add(product.id, quantity);
+    if (event.target.closest("#addToCart") && selectedVariant) {
+      Cart.add(product.id, quantity, selectedVariant.id);
     }
 
     if (event.target.closest("#zoomImage")) {
@@ -214,5 +257,5 @@
     </div>
   `);
 
-  updateQuantity();
+  updateVariantUI();
 })();
