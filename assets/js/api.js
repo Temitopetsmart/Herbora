@@ -124,6 +124,36 @@
   };
   const mapOne = (mapper) => (value) => value ? mapper(value) : null;
   const mapList = (mapper) => (value) => Array.isArray(value) ? value.map(mapper) : [];
+  const quoteViewModel = (value) => {
+    const quote = value && typeof value === "object" ? value : {};
+    const items = Array.isArray(quote.items) ? quote.items.map((item) => {
+      const unitPriceMinor = Number(item.unitPriceMinor ?? item.priceMinor ?? 0);
+      return {
+        id: String(item.productId ?? item.id ?? ""),
+        productId: String(item.productId ?? item.id ?? ""),
+        variantId: item.variantId == null ? null : String(item.variantId),
+        name: String(item.name ?? "Product"),
+        size: String(item.variantLabel ?? item.size ?? ""),
+        variantLabel: String(item.variantLabel ?? item.size ?? ""),
+        qty: Number(item.qty ?? item.quantity ?? 0),
+        unitPriceMinor,
+        price: HerboraContracts.fromMinorUnits(unitPriceMinor) ?? Number(item.price ?? 0),
+      };
+    }) : [];
+    const subtotalMinor = quote.subtotalMinor == null ? HerboraContracts.toMinorUnits(quote.subtotal) : Number(quote.subtotalMinor);
+    const feeMinor = quote.deliveryFeeMinor == null ? HerboraContracts.toMinorUnits(quote.fee) : Number(quote.deliveryFeeMinor);
+    const totalMinor = quote.totalMinor == null ? HerboraContracts.toMinorUnits(quote.total) : Number(quote.totalMinor);
+    return {
+      items,
+      subtotal: HerboraContracts.fromMinorUnits(subtotalMinor) ?? 0,
+      fee: feeMinor == null ? null : HerboraContracts.fromMinorUnits(feeMinor),
+      total: HerboraContracts.fromMinorUnits(totalMinor) ?? 0,
+      subtotalMinor,
+      deliveryFeeMinor: feeMinor,
+      totalMinor,
+      currency: String(quote.currency || "NGN"),
+    };
+  };
   const cartStorageKey = () => {
     const user = Auth.user();
     return user ? "cart_" + String(user.id) : "cart";
@@ -258,7 +288,7 @@
     orders: {
       quote: (lines, method, stateName) => run(
         () => Orders.quote(lines, method, stateName), "POST", "/orders/quote",
-        { items: lines, method, state: stateName }
+        { items: lines, method, state: stateName }, null, quoteViewModel
       ),
       create: (details) => run(() => Orders.place(Auth.user()?.id, details), "POST", "/orders", details, null, mapOne(HerboraContracts.orderViewModel)),
       get: (reference) => run(
