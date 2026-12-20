@@ -95,6 +95,12 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
       ref: "HC-LEGACY-REF", userId: "customer-1", type: "paid", date: "2026-12-21", time: "09:00",
       minutes: 30, fee: 5000, name: "Customer Name", phone: "+2348012345678", reason: "Consultation",
       status: "Awaiting payment", paymentStatus: "pending", holdUntil: Date.parse("2026-12-20T12:10:00.000Z")
+    }])],
+    ["herbora_users", JSON.stringify([{
+      id: "user-1", name: "Customer Name", email: "customer@example.com", phone: "+2348012345678",
+      salt: "legacy-salt", hash: "legacy-hash", hashIterations: 150000,
+      addresses: [{ label: "Home", street: "12 Demo Street", area: "Igbesa", state: "Ogun" }],
+      createdAt: "2026-12-20T12:00:00+01:00"
     }])]
   ]);
   const store = vm.runInNewContext("(" + storeObject + ")", {
@@ -128,6 +134,19 @@ test("browser Store persists canonical order DTOs while exposing presentation vi
   assert.equal(persistedBooking.startsAt, "2026-12-21T08:00:00.000Z");
   assert.equal(persistedBooking.holdExpiresAt, "2026-12-20T12:10:00.000Z");
   assert.equal(Object.hasOwn(persistedBooking, "date"), false);
+
+  const userView = store.read("herbora_users", []);
+  assert.equal(userView[0].addresses[0].street, "12 Demo Street");
+  assert.equal(userView[0].addresses[0].area, "Igbesa");
+  assert.equal(Object.hasOwn(userView[0], "salt"), false);
+  assert.equal(Object.hasOwn(userView[0], "hash"), false);
+  store.write("herbora_users", userView);
+  const persistedUser = JSON.parse(memory.get("herbora_users"))[0];
+  assert.equal(persistedUser.addresses[0].addressLine1, "12 Demo Street");
+  assert.equal(persistedUser.addresses[0].city, "Igbesa");
+  assert.ok(persistedUser.addresses[0].id);
+  assert.equal(Object.hasOwn(persistedUser, "salt"), false);
+  assert.equal(Object.hasOwn(persistedUser, "hash"), false);
 });
 
 test("legacy consultation records normalise to Lagos ISO UTC booking DTOs", () => {
@@ -298,4 +317,21 @@ test("checkout quote uses the selected variant price and sellable stock", () => 
   assert.equal(overStock.items.length, 0);
   const unavailable = quote([{ productId: "product-x", variantId: "large", qty: 1 }], "delivery", "Ogun");
   assert.equal(unavailable.items.length, 0);
+});
+test("user and address DTOs exclude demo credentials and assign stable address IDs", () => {
+  const dto = contracts.normaliseUserDto({
+    id: "user-1", name: "Customer Name", email: "CUSTOMER@example.com", phone: "+2348012345678",
+    salt: "secret-salt", hash: "secret-hash",
+    addresses: [{ label: "Home", street: "12 Demo Street", area: "Igbesa", state: "Ogun" }],
+    createdAt: "2026-12-20T12:00:00+01:00"
+  });
+  assert.equal(dto.email, "customer@example.com");
+  assert.equal(dto.addresses[0].id, "addr_user-1_1");
+  assert.equal(dto.addresses[0].addressLine1, "12 Demo Street");
+  assert.equal(dto.addresses[0].city, "Igbesa");
+  assert.equal(Object.hasOwn(dto, "salt"), false);
+  assert.equal(Object.hasOwn(dto, "hash"), false);
+  const view = contracts.userViewModel(dto);
+  assert.equal(view.addresses[0].street, "12 Demo Street");
+  assert.equal(view.addresses[0].area, "Igbesa");
 });
