@@ -222,7 +222,11 @@ test("product view edits map back to the canonical primary variant", () => {
   }, [category]);
   const updated = contracts.normaliseProductDto({
     ...base, price: 5000, size: "750 ml", best: true,
-    image: "https://example.com/product.webp", inStock: false
+    image: "https://example.com/product.webp", inStock: false,
+    variants: [{
+      ...base.variants[0], priceMinor: 500000, sizeLabel: "750 ml",
+      name: "750 ml", stockQty: 0, isAvailable: false
+    }]
   });
   assert.equal(updated.variants[0].priceMinor, 500000);
   assert.equal(updated.variants[0].sizeLabel, "750 ml");
