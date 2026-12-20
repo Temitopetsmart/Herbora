@@ -134,6 +134,7 @@
     return {
       id:String(record.id??record.publicRef??record.ref??""),
       publicRef:String(record.publicRef??record.ref??""),
+      clientRequestId:record.clientRequestId==null?null:String(record.clientRequestId),
       userId:record.userId==null?null:String(record.userId),
       contact:record.contact&&typeof record.contact==="object"?record.contact:{},
       fulfilmentMethod:record.fulfilmentMethod??record.method??"delivery",
