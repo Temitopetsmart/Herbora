@@ -9,6 +9,7 @@ const Store = {
       if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
       if (key === "herbora_categories" && Array.isArray(result)) return result.map((category) => HerboraContracts.categoryViewModel(category));
       if (key === "herbora_products" && Array.isArray(result)) return result.map((product) => HerboraContracts.productViewModel(product, HERBORA.categories));
+      if (key === "herbora_users" && Array.isArray(result)) return result.map((user) => HerboraContracts.userViewModel(user));
       return result;
     } catch {
       return fallback;
@@ -21,6 +22,7 @@ const Store = {
       if (key === "herbora_bookings" && Array.isArray(value)) persisted = value.map((booking) => HerboraContracts.normaliseBookingDto(booking));
       if (key === "herbora_categories" && Array.isArray(value)) persisted = value.map((category) => HerboraContracts.normaliseCategoryDto(category));
       if (key === "herbora_products" && Array.isArray(value)) persisted = value.map((product) => HerboraContracts.normaliseProductDto(product));
+      if (key === "herbora_users" && Array.isArray(value)) persisted = value.map((user) => HerboraContracts.normaliseUserDto(user));
       localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch (error) {
@@ -39,11 +41,39 @@ const esc = (text) =>
 const Auth = (() => {
   const USERS = "herbora_users";
   const SESSION = "herbora_session";
+  const CREDENTIALS = "herbora_demo_credentials";
   const PBKDF2_ITERATIONS = 150000;
   const MAX_PASSWORD_LENGTH = 128;
   const normaliseEmail = (email) => String(email || "").trim().toLowerCase();
   const validEmail = (email) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
   const validPhone = (phone) => /^\+?[0-9\s-]{7,16}$/.test(String(phone || "").trim());
+  const readCredentials = () => {
+    try {
+      const value = JSON.parse(localStorage.getItem(CREDENTIALS));
+      return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    } catch { return {}; }
+  };
+  const writeCredentials = (value) => {
+    try { localStorage.setItem(CREDENTIALS, JSON.stringify(value)); }
+    catch { throw new Error("Your browser could not save demo sign-in data."); }
+  };
+  const migrateLegacyCredentials = () => {
+    try {
+      const raw = JSON.parse(localStorage.getItem(USERS) || "[]");
+      if (!Array.isArray(raw)) return;
+      const credentials = readCredentials();
+      raw.forEach((record) => {
+        if (record?.id && record.salt && record.hash && !credentials[record.id]) {
+          credentials[record.id] = { salt: record.salt, hash: record.hash, iterations: Number(record.hashIterations) || PBKDF2_ITERATIONS };
+        }
+      });
+      localStorage.setItem(CREDENTIALS, JSON.stringify(credentials));
+      localStorage.setItem(USERS, JSON.stringify(raw.map((record) => HerboraContracts.normaliseUserDto(record))));
+    } catch (error) {
+      console.warn("Legacy demo account migration could not be completed.", error);
+    }
+  };
+  migrateLegacyCredentials();
   const users = () => {
     const records = Store.read(USERS, []);
     return Array.isArray(records) ? records.filter((item) => item && typeof item === "object") : [];
@@ -52,10 +82,7 @@ const Auth = (() => {
     try { return sessionStorage.getItem(SESSION); }
     catch { return null; }
   };
-  const user = () => {
-    const found = users().find((u) => u.id === sessionId());
-    return found ? { ...found, addresses: Array.isArray(found.addresses) ? found.addresses : [] } : null;
-  };
+  const user = () => users().find((record) => record.id === sessionId()) || null;
 
   const hash = async (password, salt, iterations = PBKDF2_ITERATIONS) => {
     if (!globalThis.crypto?.subtle || !globalThis.TextEncoder) {
@@ -126,16 +153,14 @@ const Auth = (() => {
     }
     const id = crypto.randomUUID();
     const salt = crypto.randomUUID();
-    const record = {
-      id, name, email, phone, salt,
-      hash: await hash(password, salt),
-      hashIterations: PBKDF2_ITERATIONS,
-      addresses: [],
-      createdAt: new Date().toISOString(),
-    };
+    const now = new Date().toISOString();
+    const record = { id, name, email, phone, addresses: [], emailVerifiedAt: null, createdAt: now, updatedAt: now, createdBy: null, updatedBy: null };
+    const savedCredentials = readCredentials();
+    savedCredentials[id] = { salt, hash: await hash(password, salt), iterations: PBKDF2_ITERATIONS };
+    writeCredentials(savedCredentials);
     Store.write(USERS, [...currentUsers, record]);
     start(id);
-    return { id, name, email, phone, addresses: [] };
+    return user();
   };
 
   const login = async (email, password) => {
@@ -144,10 +169,11 @@ const Auth = (() => {
       throw new Error("Email or password is incorrect.");
     }
     const found = users().find((u) => normaliseEmail(u.email) === email);
-    if (!found || !found.salt || !found.hash) throw new Error("Email or password is incorrect.");
-    const iterations = Number(found.hashIterations) || PBKDF2_ITERATIONS;
-    const candidate = await hash(password, found.salt, iterations);
-    if (candidate !== found.hash) throw new Error("Email or password is incorrect.");
+    const credential = found ? readCredentials()[found.id] : null;
+    if (!found || !credential?.salt || !credential?.hash) throw new Error("Email or password is incorrect.");
+    const iterations = Number(credential.iterations) || PBKDF2_ITERATIONS;
+    const candidate = await hash(password, credential.salt, iterations);
+    if (candidate !== credential.hash) throw new Error("Email or password is incorrect.");
     start(found.id);
     return user();
   };
@@ -172,6 +198,9 @@ const Auth = (() => {
       if (!validPhone(phone)) throw new Error("Enter a valid phone number.");
       allowed.phone = phone;
     }
+    const now = new Date().toISOString();
+    allowed.updatedAt = now;
+    allowed.updatedBy = current.id;
     if (Object.hasOwn(changes || {}, "addresses")) {
       if (!Array.isArray(changes.addresses) || changes.addresses.length > 20 || changes.addresses.some((address) =>
         !address || typeof address !== "object" ||
@@ -181,7 +210,14 @@ const Auth = (() => {
       )) {
         throw new Error("The saved address list is invalid. Check the address details and try again.");
       }
-      allowed.addresses = changes.addresses;
+      allowed.addresses = changes.addresses.map((address) => ({
+        ...address,
+        id: String(address.id || crypto.randomUUID()),
+        createdAt: address.createdAt || now,
+        updatedAt: now,
+        createdBy: address.createdBy || current.id,
+        updatedBy: current.id
+      }));
     }
     Store.write(USERS, users().map((record) => record.id === current.id ? { ...record, ...allowed } : record));
     return user();
