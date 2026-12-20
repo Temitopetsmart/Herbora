@@ -69,7 +69,7 @@
     return Number.isNaN(value.getTime())?null:value.toISOString();
   };
   const TRACKING_STATUS_LABELS = Object.freeze({
-    order_placed:"Order placed",payment_confirmed:"Payment confirmed",confirmed:"Confirmed",
+    order_placed:"Order placed",order_update:"Order update",payment_confirmed:"Payment confirmed",confirmed:"Confirmed",
     processing:"Processing",packed:"Packed",dispatched:"Dispatched",out_for_delivery:"Out for delivery",
     ready_for_pickup:"Ready for pickup",collected:"Collected",delivered:"Delivered",cancelled:"Order cancelled",
     expired:"Order expired"
@@ -78,9 +78,9 @@
     const raw=String(value??"").trim(),key=raw.toLowerCase().replaceAll(" ","_").replaceAll("-","_");
     if(TRACKING_STATUS_LABELS[key])return key;
     if(key==="order_cancelled")return "cancelled";
-    if(key==="payment_confirmed")return "payment_confirmed";
-    const orderKey=normaliseOrderStatus(raw);
-    return ORDER_STATUS_LABELS[orderKey]&&raw?orderKey:"order_placed";
+    if(ORDER_STATUS_LABELS[key])return key;
+    const alias=ORDER_ALIASES[raw.toLowerCase()];
+    return alias||"order_update";
   };
   const trackingStatusLabel = value => TRACKING_STATUS_LABELS[String(value??"")]||orderStatusLabel(value)||String(value??"Order update");
   const isMinor = value => value!==null&&value!==undefined&&value!==""&&Number.isSafeInteger(Number(value));
