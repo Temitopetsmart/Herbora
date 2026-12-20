@@ -87,6 +87,7 @@
 
   const statusLabel = (order) => {
     if (order.status === "Cancelled") return "Cancelled";
+    if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "Cancellation requested";
     if (order.paymentStatus !== "paid") return "Awaiting payment";
     const labels = {
       Confirmed: "Confirmed",
@@ -104,6 +105,7 @@
 
   const statusCategory = (order) => {
     if (order.status === "Cancelled") return "cancelled";
+    if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "awaiting";
     if (order.paymentStatus !== "paid") return "awaiting";
     const status = String(order.status || "").toLowerCase();
     if (status === "confirmed") return "confirmed";
