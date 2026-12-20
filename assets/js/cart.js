@@ -35,7 +35,7 @@ const Cart = (() => {
         else own.push(g);
       });
       try {
-        localStorage.setItem(KEY, JSON.stringify(own));
+        localStorage.setItem(KEY, JSON.stringify(own.map(({ productId, variantId, qty }) => ({ productId, variantId, qty }))));
         localStorage.removeItem(GUEST);
       } catch {
         /* storage unavailable */
