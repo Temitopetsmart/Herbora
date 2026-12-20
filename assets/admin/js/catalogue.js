@@ -194,6 +194,72 @@
     setText("productResultsLabel", "Showing " + filtered.length + " of " + total + " products");
   };
 
+  const variantRowMarkup = (variant = {}) => {
+    const price = HerboraContracts.fromMinorUnits(variant.priceMinor) ?? variant.price ?? "";
+    const stock = variant.stockQty == null ? "" : String(variant.stockQty);
+    const threshold = variant.lowStockThreshold == null ? "" : String(variant.lowStockThreshold);
+    const reserved = Number(variant.reservedQty) || 0;
+    const available = variant.isAvailable !== false;
+    return `<div class="row g-2 align-items-end border rounded p-3 mb-2" data-product-variant-row data-variant-id="${escapeHtml(variant.id || "")}" data-reserved-qty="${reserved}">
+      <div class="col-12 col-md-3"><label class="form-label">Pack size</label><input class="form-control" data-variant-size maxlength="40" required value="${escapeHtml(variant.sizeLabel || variant.name || "")}" placeholder="e.g. 750 ml"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Price (₦)</label><input class="form-control" data-variant-price type="number" min="1" step="1" required value="${escapeHtml(price)}"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Stock quantity</label><input class="form-control" data-variant-stock type="number" min="0" step="1" value="${escapeHtml(stock)}" placeholder="Not set"></div>
+      <div class="col-6 col-md-2"><label class="form-label">Low-stock threshold</label><input class="form-control" data-variant-threshold type="number" min="0" step="1" value="${escapeHtml(threshold)}" placeholder="Optional"></div>
+      <div class="col-6 col-md-2"><label class="form-label">SKU (optional)</label><input class="form-control" data-variant-sku maxlength="80" value="${escapeHtml(variant.sku || "")}"></div>
+      <div class="col-12 col-md-1 d-flex justify-content-end"><button type="button" class="btn btn-outline-danger btn-sm" data-remove-product-variant aria-label="Remove pack size"><i class="fa-solid fa-trash"></i></button></div>
+      <div class="col-12"><label class="small"><input type="checkbox" data-variant-available ${available ? "checked" : ""} ${stock !== "" ? "disabled" : ""}> Available when stock quantity is not configured</label><small class="d-block text-muted">Reserved: ${reserved}</small></div>
+    </div>`;
+  };
+  const renderAdditionalVariants = (variants = []) => {
+    const container = get("additionalProductVariants");
+    if (container) container.innerHTML = variants.map(variantRowMarkup).join("");
+  };
+  const collectAdditionalVariants = () => {
+    const container = get("additionalProductVariants");
+    if (!container) return [];
+    return Array.from(container.querySelectorAll("[data-product-variant-row]")).map((row) => {
+      const size = row.querySelector("[data-variant-size]").value.trim();
+      const price = Number(row.querySelector("[data-variant-price]").value);
+      const stockText = row.querySelector("[data-variant-stock]").value.trim();
+      const thresholdText = row.querySelector("[data-variant-threshold]").value.trim();
+      const stockQty = stockText === "" ? null : Number(stockText);
+      const lowStockThreshold = thresholdText === "" ? null : Number(thresholdText);
+      const reservedQty = Number(row.dataset.reservedQty) || 0;
+      if (!size || size.length > 40 || !Number.isFinite(price) || price <= 0) throw new Error("Each additional variant needs a pack size and a valid price.");
+      if (stockQty !== null && (!Number.isSafeInteger(stockQty) || stockQty < reservedQty)) throw new Error("Variant stock must be a whole number and cannot be lower than its reserved quantity.");
+      if (lowStockThreshold !== null && (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0)) throw new Error("Variant low-stock threshold must be a whole number of zero or more.");
+      const available = stockQty === null ? Boolean(row.querySelector("[data-variant-available]").checked) : stockQty - reservedQty > 0;
+      return {
+        id: row.dataset.variantId || "var_" + crypto.randomUUID().replaceAll("-", ""),
+        sku: row.querySelector("[data-variant-sku]").value.trim() || null,
+        name: size,
+        sizeLabel: size,
+        priceMinor: HerboraContracts.toMinorUnits(Math.round(price)),
+        stockQty,
+        reservedQty,
+        lowStockThreshold,
+        isAvailable: available
+      };
+    });
+  };
+  get("addProductVariant")?.addEventListener("click", () => {
+    const container = get("additionalProductVariants");
+    if (container) container.insertAdjacentHTML("beforeend", variantRowMarkup({ isAvailable: true }));
+  });
+  get("additionalProductVariants")?.addEventListener("click", (event) => {
+    const remove = event.target.closest("[data-remove-product-variant]");
+    if (remove) remove.closest("[data-product-variant-row]")?.remove();
+  });
+  get("additionalProductVariants")?.addEventListener("input", (event) => {
+    if (!event.target.matches("[data-variant-stock]")) return;
+    const row = event.target.closest("[data-product-variant-row]");
+    const available = row?.querySelector("[data-variant-available]");
+    if (!available) return;
+    const hasQuantity = event.target.value.trim() !== "";
+    available.disabled = hasQuantity;
+    if (hasQuantity) available.checked = Number(event.target.value) > (Number(row.dataset.reservedQty) || 0);
+  });
+
   const openProductDialog = (product = null) => {
     const form = get("productForm");
     if (!form) return;
