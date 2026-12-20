@@ -213,3 +213,32 @@ test("product availability derives from each variant's sellable quantity", () =>
   assert.equal(product.variants[1].stockQty, 1);
   assert.equal(product.variants[1].reservedQty, 1);
 });
+
+test("product view edits map back to the canonical primary variant", () => {
+  const category = contracts.categoryViewModel({ id: "blends", name: "Herbal Blends" });
+  const base = contracts.productViewModel({
+    id: "1", slug: "classic-herbal-bitters", name: "Classic Herbal Bitters",
+    categoryId: "blends", variants: [{ id: "variant-1", sizeLabel: "500 ml", priceMinor: 450000, stockQty: 3, reservedQty: 1 }]
+  }, [category]);
+  const updated = contracts.normaliseProductDto({
+    ...base, price: 5000, size: "750 ml", best: true,
+    image: "https://example.com/product.webp", inStock: false
+  });
+  assert.equal(updated.variants[0].priceMinor, 500000);
+  assert.equal(updated.variants[0].sizeLabel, "750 ml");
+  assert.equal(updated.variants[0].stockQty, 0);
+  assert.equal(updated.bestSeller, true);
+  assert.equal(updated.images[0].url, "https://example.com/product.webp");
+});
+
+test("view-model round trips preserve reserved stock quantities", () => {
+  const dto = contracts.normaliseProductDto({
+    id: "product-x", slug: "product-x", name: "Product X", categoryId: "blends",
+    variants: [{ id: "variant-x", sizeLabel: "500 ml", priceMinor: 450000, stockQty: 1, reservedQty: 1 }]
+  });
+  const view = contracts.productViewModel(dto, []);
+  const roundTrip = contracts.normaliseProductDto(view);
+  assert.equal(view.inStock, false);
+  assert.equal(roundTrip.variants[0].stockQty, 1);
+  assert.equal(roundTrip.variants[0].reservedQty, 1);
+});

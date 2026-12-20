@@ -133,7 +133,7 @@ The following examples show API boundary shapes. Optional fields may be omitted 
 }
 ```
 
-Stock and availability are server-derived. A variant's sellable quantity is `stockQty - reservedQty`; the client cannot update either quantity directly.
+Stock and availability are server-derived. A variant's sellable quantity is `stockQty - reservedQty`; the client cannot update either quantity directly. In the current preview seed data, `stockQty: null` means the real quantity has not been supplied by the business; the preview falls back to its existing in-stock flag. Production API responses must always return a non-negative integer stock quantity.
 
 ### Category
 
