@@ -335,3 +335,23 @@ test("user and address DTOs exclude demo credentials and assign stable address I
   assert.equal(view.addresses[0].street, "12 Demo Street");
   assert.equal(view.addresses[0].area, "Igbesa");
 });
+test("legacy browser credentials migrate out of canonical user records", () => {
+  const authSource = fs.readFileSync(path.join(root, "assets/js/auth.js"), "utf8");
+  const memory = new Map([["herbora_users", JSON.stringify([{
+    id: "user-1", name: "Customer Name", email: "customer@example.com", phone: "+2348012345678",
+    salt: "legacy-salt", hash: "legacy-hash", hashIterations: 150000, addresses: []
+  }])]]);
+  vm.runInNewContext(authSource + "\nglobalThis.__AuthForTest = Auth;", {
+    HerboraContracts: contracts,
+    localStorage: { getItem: key => memory.get(key) ?? null, setItem: (key, value) => memory.set(key, value), removeItem: key => memory.delete(key) },
+    sessionStorage: { getItem: () => null, setItem() {}, removeItem() {} },
+    console: { warn() {}, error() {} }
+  });
+  const profile = JSON.parse(memory.get("herbora_users"))[0];
+  const credentials = JSON.parse(memory.get("herbora_demo_credentials"))["user-1"];
+  assert.equal(Object.hasOwn(profile, "salt"), false);
+  assert.equal(Object.hasOwn(profile, "hash"), false);
+  assert.equal(credentials.salt, "legacy-salt");
+  assert.equal(credentials.hash, "legacy-hash");
+  assert.equal(credentials.iterations, 150000);
+});
