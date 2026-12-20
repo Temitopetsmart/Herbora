@@ -44,6 +44,7 @@ test("guest order creation reserves stock and successful preview payment commits
   assert.equal(created.createdBy, null);
   assert.equal(created.paymentStatus, "pending");
   assert.equal((await orders.place(null, details)).ref, created.ref);
+  assert.equal(records.get("herbora_orders")[0].clientRequestId, "client-request-1");
   assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 2);
 
   const paid = await orders.pay(created.ref, null, "paid");
