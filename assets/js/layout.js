@@ -92,16 +92,6 @@
   }
 
   document.addEventListener("click", (event) => {
-    const soon = event.target.closest("[data-soon]");
-    if (soon) {
-      Swal.fire({
-        icon: "info",
-        title: soon.dataset.soon,
-        text: "This comes in a later stage of the demo.",
-        confirmButtonColor: "#203b2d",
-      });
-    }
-
     const menu = document.getElementById("mainNav");
     if (menu && event.target.closest("#mainNav .nav-link") && menu.classList.contains("show")) {
       bootstrap.Collapse.getOrCreateInstance(menu).hide();
