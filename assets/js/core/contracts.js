@@ -82,7 +82,13 @@
     const alias=ORDER_ALIASES[raw.toLowerCase()];
     return alias||"order_update";
   };
-  const trackingStatusLabel = value => TRACKING_STATUS_LABELS[String(value??"")]||orderStatusLabel(value)||String(value??"Order update");
+  const trackingStatusLabel = value => {
+    const raw=String(value??"");
+    if(TRACKING_STATUS_LABELS[raw])return TRACKING_STATUS_LABELS[raw];
+    if(ORDER_STATUS_LABELS[raw])return ORDER_STATUS_LABELS[raw];
+    const alias=ORDER_ALIASES[raw.toLowerCase()];
+    return alias?ORDER_STATUS_LABELS[alias]:raw||"Order update";
+  };
   const isMinor = value => value!==null&&value!==undefined&&value!==""&&Number.isSafeInteger(Number(value));
   const normaliseOrderDto = value => {
     const record=value&&typeof value==="object"?value:{};
@@ -151,6 +157,7 @@
       },
       paymentMethod:record.paymentMethod??record.payWith??null,
       expiresAt:toIsoUtc(record.expiresAt),
+      trackingCurrentLocation:record.trackingCurrentLocation??record.tracking?.currentLocation??null,
       trackingEvents,
       createdAt,
       updatedAt,
@@ -175,7 +182,7 @@
       total:fromMinorUnits(dto.totalMinor)??0,
       txRef:dto.payment.providerReference,
       tracking:{
-        currentLocation:null,
+        currentLocation:dto.trackingCurrentLocation,
         events:dto.trackingEvents.map(event=>({
           ...event,
           status:trackingStatusLabel(event.status),
