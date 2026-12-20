@@ -79,3 +79,34 @@ test("legacy orders normalise to canonical DTOs and UI view models", () => {
   assert.equal(view.items[0].price, 4500);
   assert.equal(view.tracking.events[0].status, "Order placed");
 });
+
+test("browser Store persists canonical order DTOs while exposing presentation view models", () => {
+  const authSource = fs.readFileSync(path.join(root, "assets/js/auth.js"), "utf8");
+  const storeObject = authSource.match(/const Store = (\{[\s\S]*?\n\});/)?.[1];
+  assert.ok(storeObject, "Store adapter should exist");
+  const memory = new Map([["herbora_orders", JSON.stringify([{
+    ref: "HB-LEGACY-REF", userId: "customer-1", created: "2026-12-20T12:00:00+01:00",
+    method: "delivery", items: [{ id: 7, name: "Product", size: "500 ml", price: 4500, qty: 2 }],
+    subtotal: 9000, fee: 2500, total: 11500, status: "Awaiting payment", paymentStatus: "pending",
+    tracking: { currentLocation: "Igbesa", events: [{ status: "Order placed", note: "Created", timestamp: "2026-12-20T12:00:00+01:00" }] }
+  }])]]);
+  const store = vm.runInNewContext("(" + storeObject + ")", {
+    HerboraContracts: contracts,
+    localStorage: {
+      getItem: key => memory.get(key) ?? null,
+      setItem: (key, value) => memory.set(key, value),
+    },
+    console: { error() {} },
+  });
+  const view = store.read("herbora_orders", []);
+  assert.equal(view[0].status, "Awaiting payment");
+  assert.equal(view[0].total, 11500);
+  assert.equal(view[0].tracking.currentLocation, "Igbesa");
+  store.write("herbora_orders", view);
+  const persisted = JSON.parse(memory.get("herbora_orders"))[0];
+  assert.equal(persisted.orderStatus, "pending_payment");
+  assert.equal(persisted.totalMinor, 1150000);
+  assert.equal(persisted.trackingEvents[0].status, "order_placed");
+  assert.equal(persisted.trackingCurrentLocation, "Igbesa");
+  assert.equal(Object.hasOwn(persisted, "status"), false);
+});
