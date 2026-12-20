@@ -3,7 +3,7 @@ const Cart = (() => {
   const MAX = 20;
   const GUEST = "herbora_cart";
   const KEY = Auth.user() ? `herbora_cart_${Auth.user().id}` : GUEST;
-  const variantFor = (product, variantId) => product?.variants?.find((variant) => String(variant.id) === String(variantId)) || product?.variants?.[0] || null;
+  const variantFor = (product, variantId) => product?.variants?.find((variant) => String(variant.id) === String(variantId)) || product?.variants?.find((variant) => variant.isAvailable) || product?.variants?.[0] || null;
   const availableQty = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? MAX : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
   const normaliseLine = (line) => {
     if (!line || !Number.isInteger(Number(line.qty)) || Number(line.qty) < 1) return null;

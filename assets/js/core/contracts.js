@@ -375,7 +375,7 @@
   const productViewModel = (value,categories=[]) => {
     const dto=normaliseProductDto(value);
     const category=categories.find(item=>String(item.id)===dto.categoryId||String(item.slug)===dto.categoryId);
-    const primary=dto.variants[0]||{priceMinor:0,sizeLabel:"",isAvailable:false};
+    const primary=dto.variants.find((variant)=>variant.isAvailable)||dto.variants[0]||{priceMinor:0,sizeLabel:"",isAvailable:false};
     return {
       ...dto,
       category:dto.categoryId,

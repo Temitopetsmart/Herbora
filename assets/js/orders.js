@@ -11,7 +11,7 @@ const Orders = (() => {
     const items = lines.flatMap((line) => {
       const productId = String(line.productId ?? line.id ?? "");
       const product = findProduct(productId);
-      const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.[0];
+      const variant = product?.variants?.find((item) => String(item.id) === String(line.variantId)) || product?.variants?.find((item) => item.isAvailable) || product?.variants?.[0];
       const qty = Number(line.qty);
       const availableQty = !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
       if (!product || product.status === "archived" || !variant || !variant.isAvailable || !Number.isInteger(qty) || qty < 1 || qty > availableQty) return [];
