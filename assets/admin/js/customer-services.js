@@ -9,8 +9,8 @@
   if (!customersPage && !bookingsPage && !reviewsPage) return;
   const $=id=>document.getElementById(id);
   const arr=value=>Array.isArray(value)?value:[];
-  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];return key==="herbora_orders"&&Array.isArray(value)?value.map(order=>HerboraContracts.orderViewModel(order)):value;}catch{return [];}};
-  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this update.");return false;}};
+  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];if(key==="herbora_orders"&&Array.isArray(value))return value.map(order=>HerboraContracts.orderViewModel(order));if(key==="herbora_bookings"&&Array.isArray(value))return value.map(booking=>HerboraContracts.bookingViewModel(booking));return value;}catch{return [];}};
+  const save=(key,value)=>{try{let persisted=value;if(key==="herbora_bookings"&&Array.isArray(value))persisted=value.map(booking=>HerboraContracts.normaliseBookingDto(booking));localStorage.setItem(key,JSON.stringify(persisted));return true;}catch{toast("The browser could not save this update.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
   const date=value=>{if(!value)return "—";const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-NG",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Lagos"}).format(d);};
@@ -19,8 +19,8 @@
   function toast(message){const el=$("adminToast");if(!el)return;el.textContent=message;el.classList.add("is-visible");clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove("is-visible"),3000);}
   const open=id=>$(id)?.showModal?.();
   const close=id=>{if($(id)?.open)$(id).close();};
-  const payLabel=s=>({paid:"Paid (simulated)",pending:"Pending",failed:"Failed",cancelled:"Cancelled","not required":"Not required"}[String(s||"").toLowerCase()]||"Not recorded");
-  const payBadge=s=>'<span class="admin-payment-badge '+(s==="paid"||s==="not required"?"payment-paid":s==="pending"?"payment-pending":"payment-cancelled")+'">'+esc(payLabel(s))+"</span>";
+  const payLabel=s=>({paid:"Paid (simulated)",pending:"Pending",failed:"Failed",cancelled:"Cancelled","not required":"Not required",not_required:"Not required"}[String(s||"").toLowerCase()]||"Not recorded");
+  const payBadge=s=>'<span class="admin-payment-badge '+(s==="paid"||s==="not required"||s==="not_required"?"payment-paid":s==="pending"?"payment-pending":"payment-cancelled")+'">'+esc(payLabel(s))+"</span>";
   const badge=s=>{const v=String(s||"Not recorded"),c=["Confirmed","published"].includes(v)?"service-good":v==="Completed"?"service-complete":["Cancelled","rejected"].includes(v)?"service-muted":["Awaiting payment","pending"].includes(v)?"service-pending":"service-muted";return '<span class="admin-service-badge '+c+'">'+esc(({pending:"Awaiting review",published:"Published",rejected:"Rejected"}[v]||v))+"</span>";};
   const productName=id=>arr(typeof HERBORA!=="undefined"?HERBORA.products:[]).find(p=>String(p.id)===String(id))?.name||"Product no longer in catalogue";
   const bookingKind=b=>b.type==="paid"?"Paid consultation":"Free consultation";
@@ -101,7 +101,8 @@
     const all=bookings(),current=all.find(x=>x.ref===ref);if(!current)return toast("Booking not found.");
     if(next==="Completed"&&(current.status!=="Confirmed"||!Number.isFinite(apptTime(current))||apptTime(current)>Date.now()))return toast("A confirmed booking can be completed after its scheduled appointment.");
     if(next==="Cancelled"&&["Cancelled","Completed"].includes(current.status))return toast("This booking is already closed.");
-    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:next,adminUpdatedAt:new Date().toISOString()}:x))){
+    const now=new Date().toISOString(),statusCode=HerboraContracts.normaliseConsultationStatus(next);
+    if(save("herbora_bookings",all.map(x=>x.ref===ref?{...x,status:HerboraContracts.consultationStatusLabel(statusCode),statusCode,updatedAt:now,updated:now,updatedBy:null}:x))){
       close("bookingDialog");renderBookings();toast(next==="Completed"?"Consultation marked as completed.":"Booking cancelled. Payment status was not changed.");
     }
   }

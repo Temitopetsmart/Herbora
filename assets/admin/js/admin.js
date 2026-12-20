@@ -10,9 +10,9 @@
     try {
       const value = JSON.parse(localStorage.getItem(key));
       const result = value == null ? fallback : value;
-      return key === "herbora_orders" && Array.isArray(result)
-        ? result.map((order) => HerboraContracts.orderViewModel(order))
-        : result;
+      if (key === "herbora_orders" && Array.isArray(result)) return result.map((order) => HerboraContracts.orderViewModel(order));
+      if (key === "herbora_bookings" && Array.isArray(result)) return result.map((booking) => HerboraContracts.bookingViewModel(booking));
+      return result;
     } catch (error) {
       console.warn("Herbora preview data could not be read:", key, error);
       return fallback;
