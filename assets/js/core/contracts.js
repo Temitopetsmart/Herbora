@@ -424,9 +424,35 @@
     return {...dto,addresses:dto.addresses.map(address=>({...address,addressLine1:address.street,addressLine2:address.deliveryInstructions,city:address.area}))};
   };
 
+  const normaliseSettingsDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const contact=record.publicContact&&typeof record.publicContact==="object"?record.publicContact:{};
+    const pickup=record.pickup&&typeof record.pickup==="object"?record.pickup:{};
+    const delivery=record.delivery&&typeof record.delivery==="object"?record.delivery:{};
+    const consultation=record.consultation&&typeof record.consultation==="object"?record.consultation:{};
+    const feeMinor=isMinor(consultation.feeMinor)?consultation.feeMinor:toMinorUnits(record.paidFee??consultation.paidFee??5000)??500000;
+    const freeThresholdMinor=isMinor(delivery.freeDeliveryThresholdMinor)?delivery.freeDeliveryThresholdMinor:toMinorUnits(record.freeDeliveryThreshold??30000)??3000000;
+    const days=Array.isArray(consultation.days)?consultation.days:Array.isArray(record.consultDays)?record.consultDays:[1,2,3,4,5];
+    const times=Array.isArray(consultation.times)?consultation.times:Array.isArray(record.consultTimes)?record.consultTimes:["09:00","10:00","11:00","13:00","14:00","15:00"];
+    const zones=Array.isArray(delivery.zones)?delivery.zones:Array.isArray(record.deliveryZones)?record.deliveryZones:[];
+    return {
+      id:"store",
+      storeName:String(record.storeName??"Herbora").trim()||"Herbora",
+      publicContact:{email:String(contact.email??record.email??""),phone:String(contact.phone??record.phone??""),whatsapp:String(contact.whatsapp??record.whatsapp??"")},
+      pickup:{address:String(pickup.address??record.address??"Store address to be supplied"),note:String(pickup.note??record.pickupNote??"")},
+      delivery:{zones:zones.map(zone=>({state:String(zone.state??""),feeMinor:isMinor(zone.feeMinor)?zone.feeMinor:toMinorUnits(zone.fee??0)??0,etaLabel:String(zone.etaLabel??""),active:zone.active!==false})),freeDeliveryThresholdMinor:freeThresholdMinor},
+      consultation:{days:[...new Set(days.map(Number).filter(day=>Number.isInteger(day)&&day>=0&&day<=6))],times:[...new Set(times.map(String).filter(time=>/^([01]\\d|2[0-3]):[0-5]\\d$/.test(time)))].sort(),feeMinor,daysAhead:Math.min(90,Math.max(1,Number(consultation.daysAhead??record.daysAhead)||30)),timeZone:"Africa/Lagos"},
+      currency:"NGN",timeZone:"Africa/Lagos",updatedAt:toIsoUtc(record.updatedAt),updatedBy:record.updatedBy??null
+    };
+  };
+  const settingsViewModel = value => {
+    const dto=normaliseSettingsDto(value);
+    return {...dto,email:dto.publicContact.email,phone:dto.publicContact.phone,whatsapp:dto.publicContact.whatsapp,address:dto.pickup.address,pickupNote:dto.pickup.note,consultDays:[...dto.consultation.days],consultTimes:[...dto.consultation.times],paidFee:fromMinorUnits(dto.consultation.feeMinor)??0,daysAhead:dto.consultation.daysAhead,deliveryZones:dto.delivery.zones,freeDeliveryThreshold:fromMinorUnits(dto.delivery.freeDeliveryThresholdMinor)??0};
+  };
+
   window.HerboraContracts=Object.freeze({
     currency:"NGN",timeZone:"Africa/Lagos",ORDER_STATUS_LABELS,PAYMENT_STATUS_LABELS,REVIEW_STATUS_LABELS,
-    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,normaliseCategoryDto,categoryViewModel,normaliseProductDto,productViewModel,normaliseAddressDto,addressViewModel,normaliseUserDto,userViewModel,
+    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,normaliseCategoryDto,categoryViewModel,normaliseProductDto,productViewModel,normaliseAddressDto,addressViewModel,normaliseUserDto,userViewModel,normaliseSettingsDto,settingsViewModel,
     orderStatusLabel,paymentStatusLabel,reviewStatusLabel,
     toMinorUnits,fromMinorUnits,formatMoneyMinor,toIsoUtc,legacyDateToIso,lagosDateTimeToIso
   });
