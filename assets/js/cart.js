@@ -128,29 +128,33 @@ const Cart = (() => {
   };
 
   const subtotal = () =>
-    items.reduce((sum, i) => {
-      const product = findProduct(i.id);
-      return sum + (product ? product.price * i.qty : 0);
+    items.reduce((sum, item) => {
+      const product = findProduct(item.productId);
+      const variant = variantFor(product, item.variantId);
+      const price = variant ? HerboraContracts.fromMinorUnits(variant.priceMinor) ?? product.price : 0;
+      return sum + price * item.qty;
     }, 0);
 
   const lines = () =>
     items
       .map((i) => {
-        const p = findProduct(i.id);
+        const p = findProduct(i.productId);
+        const variant = variantFor(p, i.variantId);
+        const price = HerboraContracts.fromMinorUnits(variant.priceMinor) ?? p.price;
         return `
       <div class="cart-item">
         <a class="cart-thumb" href="product.html?slug=${encodeURIComponent(p.slug)}" aria-label="View ${esc(p.name)}">${productArt(p)}</a>
         <div class="flex-grow-1">
           <strong>${esc(p.name)}</strong>
-          <div class="meta">${esc(p.size)} &middot; ${money(p.price)}</div>
+          <div class="meta">${esc(variant.sizeLabel || p.size)} &middot; ${money(price)}</div>
           <div class="qty mt-2">
-            <button data-qty="-1" data-id="${p.id}" aria-label="Decrease quantity">&minus;</button>
+            <button data-qty="-1" data-id="${p.id}" data-variant-id="${variant.id}" aria-label="Decrease quantity">&minus;</button>
             <span>${i.qty}</span>
-            <button data-qty="1" data-id="${p.id}" aria-label="Increase quantity">+</button>
-            <button class="ms-2" data-remove="${p.id}" aria-label="Remove ${esc(p.name)}"><i class="fa-regular fa-trash-can"></i></button>
+            <button data-qty="1" data-id="${p.id}" data-variant-id="${variant.id}" aria-label="Increase quantity">+</button>
+            <button class="ms-2" data-remove="${p.id}" data-variant-id="${variant.id}" aria-label="Remove ${esc(p.name)}"><i class="fa-regular fa-trash-can"></i></button>
           </div>
         </div>
-        <strong class="text-nowrap">${money(p.price * i.qty)}</strong>
+        <strong class="text-nowrap">${money(price * i.qty)}</strong>
       </div>`;
       })
       .join("");
