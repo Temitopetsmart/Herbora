@@ -348,6 +348,19 @@
         get: () => run(() => read("herbora_store_settings", {}), "GET", "/admin/settings"),
         save: (value) => run(() => write("herbora_store_settings", value), "PUT", "/admin/settings", value),
       },
+      orders: {
+        updateStatus: (updated) => run(async () => {
+          const orders = await read("herbora_orders", []);
+          const next = orders.map((item) => item.ref === updated.ref ? updated : item);
+          if (!next.some((item) => item.ref === updated.ref)) throw new ApiError("Order not found.", 404, "order_not_found");
+          await write("herbora_orders", next);
+          return updated;
+        }, "PATCH", "/admin/orders/" + encodeURIComponent(String(updated.ref)) + "/status", {
+          status: updated.orderStatus,
+          location: updated.trackingCurrentLocation || null,
+          note: updated.trackingEvents?.[updated.trackingEvents.length - 1]?.note || ""
+        }, null, mapOne(HerboraContracts.orderViewModel)),
+      },
     },
   };
 
