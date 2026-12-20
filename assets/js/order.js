@@ -110,7 +110,7 @@ ${order.orderStatus === "cancellation_requested"
           ${order.method === "delivery"
             ? '<p class="mb-1">' + esc(order.contact?.name || "") + '<br>' + esc(order.contact?.phone || "") + '<br>' + addressText(order.address) + '</p>'
             : '<p class="mb-1">' + esc(HERBORA.config.address) + '</p><p class="meta">Pickup address will be confirmed by the business.</p>'}
-          ${order.method === "delivery" && order.address?.state
+${HerboraApi.driver === "local" && order.method === "delivery" && order.address?.state
             ? '<p class="meta">Estimated delivery window: ' + esc(Delivery.zone(order.address.state).days) + ' (sample estimate).</p>'
             : ""}
         </div>
