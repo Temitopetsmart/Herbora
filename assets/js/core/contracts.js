@@ -192,9 +192,99 @@
     };
   };
 
+  const CONSULTATION_STATUS_LABELS = Object.freeze({
+    held:"Awaiting payment",pending_payment:"Awaiting payment",confirmed:"Confirmed",
+    completed:"Completed",cancelled:"Cancelled",expired:"Expired"
+  });
+  const CONSULTATION_STATUS_ALIASES = Object.freeze({
+    "awaiting payment":"held","slot held":"held","pending payment":"pending_payment",
+    confirmed:"confirmed",completed:"completed",cancelled:"cancelled",canceled:"cancelled",expired:"expired"
+  });
+  const normaliseConsultationStatus = value => {
+    const key=normaliseCode(value);
+    return CONSULTATION_STATUS_LABELS[key]?key:CONSULTATION_STATUS_ALIASES[String(value??"").trim().toLowerCase()]||"held";
+  };
+  const consultationStatusLabel = value => CONSULTATION_STATUS_LABELS[normaliseConsultationStatus(value)];
+  const normaliseBookingDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const type=record.type==="paid"?"paid":"free";
+    const feeMinor=isMinor(record.feeMinor)?Number(record.feeMinor):toMinorUnits(record.fee)??0;
+    const startsAt=toIsoUtc(record.startsAt)||lagosDateTimeToIso(record.date,record.time);
+    const holdExpiresAt=toIsoUtc(record.holdExpiresAt)||toIsoUtc(record.holdUntil);
+    const createdAt=toIsoUtc(record.createdAt??record.created);
+    const updatedAt=toIsoUtc(record.updatedAt??record.updated??createdAt);
+    const paymentStatus=normalisePaymentStatus(record.paymentStatus??record.payment?.status??(type==="free"?"not_required":"pending"));
+    const status=normaliseConsultationStatus(record.statusCode??record.status);
+    const contact=record.contact&&typeof record.contact==="object"?record.contact:{
+      name:String(record.name??""),email:record.email??null,phone:String(record.phone??"")
+    };
+    const payment=record.payment&&typeof record.payment==="object"?record.payment:{
+      provider:null,providerReference:record.txRef??null,amountMinor:feeMinor,currency:"NGN",status:paymentStatus,paidAt:null
+    };
+    return {
+      id:String(record.id??record.publicRef??record.ref??""),
+      publicRef:String(record.publicRef??record.ref??""),
+      userId:record.userId==null?null:String(record.userId),
+      type,
+      startsAt,
+      timeZone:String(record.timeZone||"Africa/Lagos"),
+      durationMinutes:Math.max(1,Math.floor(Number(record.durationMinutes??record.minutes)||(type==="paid"?30:15))),
+      feeMinor,
+      status,
+      paymentStatus,
+      payment:{
+        provider:payment.provider??null,
+        providerReference:payment.providerReference??record.txRef??null,
+        amountMinor:isMinor(payment.amountMinor)?Number(payment.amountMinor):feeMinor,
+        currency:String(payment.currency||"NGN"),
+        status:normalisePaymentStatus(payment.status??paymentStatus),
+        paidAt:toIsoUtc(payment.paidAt)
+      },
+      holdExpiresAt,
+      contact:{
+        name:String(contact.name??""),
+        email:contact.email==null?null:String(contact.email),
+        phone:String(contact.phone??"")
+      },
+      reason:String(record.reason??""),
+      createdAt,
+      updatedAt,
+      createdBy:record.createdBy??record.userId??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const bookingViewModel = value => {
+    const dto=normaliseBookingDto(value);
+    const start=dto.startsAt?new Date(dto.startsAt):null;
+    const dateParts=start&&!Number.isNaN(start.getTime())?new Intl.DateTimeFormat("en-CA",{
+      timeZone:dto.timeZone,year:"numeric",month:"2-digit",day:"2-digit"
+    }).formatToParts(start):[];
+    const part=name=>dateParts.find(item=>item.type===name)?.value||"";
+    const date=part("year")&&part("month")&&part("day")?part("year")+"-"+part("month")+"-"+part("day"):"";
+    const time=start&&!Number.isNaN(start.getTime())?new Intl.DateTimeFormat("en-GB",{
+      timeZone:dto.timeZone,hour:"2-digit",minute:"2-digit",hourCycle:"h23"
+    }).format(start):"";
+    return {
+      ...dto,
+      ref:dto.publicRef,
+      date,
+      time,
+      minutes:dto.durationMinutes,
+      fee:fromMinorUnits(dto.feeMinor)??0,
+      statusCode:dto.status,
+      status:consultationStatusLabel(dto.status),
+      holdUntil:dto.holdExpiresAt?Date.parse(dto.holdExpiresAt):0,
+      name:dto.contact.name,
+      email:dto.contact.email,
+      phone:dto.contact.phone,
+      created:dto.createdAt,
+      updated:dto.updatedAt
+    };
+  };
+
   window.HerboraContracts=Object.freeze({
     currency:"NGN",timeZone:"Africa/Lagos",ORDER_STATUS_LABELS,PAYMENT_STATUS_LABELS,REVIEW_STATUS_LABELS,
-    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,
+    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,
     orderStatusLabel,paymentStatusLabel,reviewStatusLabel,
     toMinorUnits,fromMinorUnits,formatMoneyMinor,toIsoUtc,legacyDateToIso,lagosDateTimeToIso
   });
