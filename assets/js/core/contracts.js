@@ -376,9 +376,56 @@
     };
   };
 
+  const normaliseAddressDto = (value,userId,index,userName,userPhone,userCreatedAt) => {
+    const record=value&&typeof value==="object"?value:{};
+    const createdAt=toIsoUtc(record.createdAt)||userCreatedAt||null;
+    return {
+      id:String(record.id||("addr_"+String(userId||"user")+"_"+(index+1))),
+      label:String(record.label??(index===0?"Home":"Address "+(index+1))),
+      recipientName:String(record.recipientName??userName??""),
+      phone:String(record.phone??userPhone??""),
+      addressLine1:String(record.street??record.addressLine1??""),
+      addressLine2:String(record.addressLine2??""),
+      city:String(record.area??record.city??""),
+      lga:String(record.lga??""),
+      state:String(record.state??""),
+      postalCode:String(record.postalCode??""),
+      isDefault:Boolean(record.isDefault??index===0),
+      createdAt,
+      updatedAt:toIsoUtc(record.updatedAt)||createdAt,
+      createdBy:record.createdBy??userId??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const addressViewModel = value => {
+    const dto=normaliseAddressDto(value,value?.createdBy,0,"","",null);
+    return {...dto,street:dto.addressLine1,area:dto.city};
+  };
+  const normaliseUserDto = value => {
+    const record=value&&typeof value==="object"?value:{};
+    const id=String(record.id??"");
+    const createdAt=toIsoUtc(record.createdAt??record.created);
+    return {
+      id,
+      name:String(record.name??"").trim(),
+      email:String(record.email??"").trim().toLowerCase(),
+      phone:String(record.phone??"").trim(),
+      addresses:Array.isArray(record.addresses)?record.addresses.slice(0,20).map((address,index)=>normaliseAddressDto(address,id,index,record.name,record.phone,createdAt)):[],
+      emailVerifiedAt:toIsoUtc(record.emailVerifiedAt),
+      createdAt,
+      updatedAt:toIsoUtc(record.updatedAt??record.updated)||createdAt,
+      createdBy:record.createdBy??null,
+      updatedBy:record.updatedBy??null
+    };
+  };
+  const userViewModel = value => {
+    const dto=normaliseUserDto(value);
+    return {...dto,addresses:dto.addresses.map(address=>({...address,street:address.addressLine1,area:address.city}))};
+  };
+
   window.HerboraContracts=Object.freeze({
     currency:"NGN",timeZone:"Africa/Lagos",ORDER_STATUS_LABELS,PAYMENT_STATUS_LABELS,REVIEW_STATUS_LABELS,
-    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,normaliseCategoryDto,categoryViewModel,normaliseProductDto,productViewModel,
+    normaliseOrderStatus,normalisePaymentStatus,normaliseReviewStatus,normaliseTrackingStatus,normaliseConsultationStatus,trackingStatusLabel,normaliseOrderDto,orderViewModel,normaliseBookingDto,bookingViewModel,consultationStatusLabel,normaliseCategoryDto,categoryViewModel,normaliseProductDto,productViewModel,normaliseAddressDto,addressViewModel,normaliseUserDto,userViewModel,
     orderStatusLabel,paymentStatusLabel,reviewStatusLabel,
     toMinorUnits,fromMinorUnits,formatMoneyMinor,toIsoUtc,legacyDateToIso,lagosDateTimeToIso
   });
