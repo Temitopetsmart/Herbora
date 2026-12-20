@@ -242,3 +242,56 @@ test("view-model round trips preserve reserved stock quantities", () => {
   assert.equal(roundTrip.variants[0].stockQty, 1);
   assert.equal(roundTrip.variants[0].reservedQty, 1);
 });
+
+test("basket normalisation preserves variant IDs and clamps to sellable stock", () => {
+  const cartSource = fs.readFileSync(path.join(root, "assets/js/cart.js"), "utf8");
+  const variantExpression = cartSource.match(/const variantFor = ([^\n]+);/)?.[1];
+  const quantityExpression = cartSource.match(/const availableQty = ([^\n]+);/)?.[1];
+  const normaliseDeclaration = cartSource.match(/const normaliseLine = \(line\) => \{[\s\S]*?\n  \};/)?.[0];
+  assert.ok(variantExpression && quantityExpression && normaliseDeclaration);
+  const variantFor = vm.runInNewContext("(" + variantExpression + ")", {});
+  const availableQty = vm.runInNewContext("(" + quantityExpression + ")", { MAX: 20 });
+  const product = contracts.productViewModel({
+    id: "product-x", slug: "product-x", name: "Product X", categoryId: "blends",
+    variants: [{ id: "variant-x", sizeLabel: "500 ml", priceMinor: 450000, stockQty: 3, reservedQty: 1 }]
+  });
+  const findProduct = id => String(id) === "product-x" ? product : null;
+  const normaliseLine = vm.runInNewContext(
+    "(" + normaliseDeclaration.replace("const normaliseLine = ", "").replace(/;\s*$/, "") + ")",
+    { MAX: 20, findProduct, variantFor, availableQty }
+  );
+  assert.deepEqual(JSON.parse(JSON.stringify(normaliseLine({ id: "product-x", qty: 5 }))), {
+    id: "product-x", productId: "product-x", variantId: "variant-x", qty: 2
+  });
+  assert.equal(normaliseLine({ productId: "product-x", variantId: "variant-x", qty: 1 }).qty, 1);
+});
+
+test("checkout quote uses the selected variant price and sellable stock", () => {
+  const ordersSource = fs.readFileSync(path.join(root, "assets/js/orders.js"), "utf8");
+  const declaration = ordersSource.match(/const quote = \(lines, method, state\) => \{[\s\S]*?\n  \};/)?.[0];
+  assert.ok(declaration, "checkout quote function should exist");
+  const product = contracts.productViewModel({
+    id: "product-x", slug: "product-x", name: "Product X", categoryId: "blends",
+    variants: [
+      { id: "small", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 5, reservedQty: 1 },
+      { id: "large", sizeLabel: "500 ml", priceMinor: 450000, stockQty: 1, reservedQty: 1 }
+    ]
+  });
+  const quote = vm.runInNewContext(
+    "(" + declaration.replace("const quote = ", "").replace(/;\s*$/, "") + ")",
+    {
+      findProduct: id => String(id) === "product-x" ? product : null,
+      HerboraContracts: contracts,
+      Delivery: { fee: () => 2500 }
+    }
+  );
+  const valid = quote([{ productId: "product-x", variantId: "small", qty: 2 }], "delivery", "Ogun");
+  assert.equal(valid.items.length, 1);
+  assert.equal(valid.items[0].unitPriceMinor, 250000);
+  assert.equal(valid.subtotal, 5000);
+  assert.equal(valid.total, 7500);
+  const overStock = quote([{ productId: "product-x", variantId: "small", qty: 5 }], "delivery", "Ogun");
+  assert.equal(overStock.items.length, 0);
+  const unavailable = quote([{ productId: "product-x", variantId: "large", qty: 1 }], "delivery", "Ogun");
+  assert.equal(unavailable.items.length, 0);
+});
