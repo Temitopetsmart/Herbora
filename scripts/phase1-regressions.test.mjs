@@ -12,14 +12,11 @@ test("review eligibility requires a paid delivered or collected order containing
   const expression = source.match(/const delivered = \(\) => (.*);/)?.[1];
   assert.ok(expression, "review eligibility function should exist");
 
-  const eligible = (order) => vm.runInNewContext(
-    \`(() => \${expression})()\`,
-    {
-      user: { id: "customer-1" },
-      Orders: { forUser: () => order ? [order] : [] },
-      product: { id: 7 },
-    },
-  );
+  const eligible = (order) => vm.runInNewContext("(() => " + expression + ")()", {
+    user: { id: "customer-1" },
+    Orders: { forUser: () => order ? [order] : [] },
+    product: { id: 7 },
+  });
 
   const base = { paymentStatus: "paid", items: [{ id: 7, qty: 1 }] };
   assert.equal(Boolean(eligible({ ...base, status: "Delivered" })), true);
@@ -32,24 +29,24 @@ test("review eligibility requires a paid delivered or collected order containing
 
 test("CSV export neutralises formula-leading values, including leading whitespace", () => {
   const source = read("assets/admin/js/operations.js");
-  const declaration = source.match(/function csvCell\\(value\\)\\{[^\\n]+\\}/)?.[0];
+  const declaration = source.match(/function csvCell\(value\)\{[^\n]+\}/)?.[0];
   assert.ok(declaration, "CSV cell encoder should exist");
-  const csvCell = vm.runInNewContext(\`(\${declaration})\`);
+  const csvCell = vm.runInNewContext("(" + declaration + ")");
 
-  for (const value of ["=1+1", "+SUM(A1:A2)", "-2+3", "@SUM(A1)", "  =1+1", "\\t=1+1", "\\r@SUM(A1)"]) {
-    assert.ok(csvCell(value).startsWith('"\\''), \`formula-like value should be neutralised: \${JSON.stringify(value)}\`);
+  for (const value of ["=1+1", "+SUM(A1:A2)", "-2+3", "@SUM(A1)", "  =1+1", "\t=1+1", "\r@SUM(A1)"]) {
+    assert.ok(csvCell(value).startsWith("\"'"), "formula-like value should be neutralised: " + JSON.stringify(value));
   }
-  assert.equal(csvCell("Customer Name"), '"Customer Name"');
-  assert.equal(csvCell('A "quoted" name'), '"A ""quoted"" name"');
+  assert.equal(csvCell("Customer Name"), "\"Customer Name\"");
+  assert.equal(csvCell('A "quoted" name'), "\"A \"\"quoted\"\" name\"");
 });
 
 test("account and consultation phone patterns accept ordinary Nigerian phone formats", () => {
-  const expectedSource = String.raw\`pattern="\\\\+?[0-9 \\\\-]{7,16}"\`;
+  const expectedSource = 'pattern="\\\\+?[0-9 \\\\-]{7,16}"';
   for (const file of ["assets/js/account.js", "assets/js/consultation.js"]) {
-    assert.ok(read(file).includes(expectedSource), \`\${file} should use the corrected HTML pattern\`);
+    assert.ok(read(file).includes(expectedSource), file + " should use the corrected HTML pattern");
   }
 
-  const phonePattern = new RegExp(String.raw\`\\+?[0-9 \\-]{7,16}\`, "v");
+  const phonePattern = new RegExp("\\\\+?[0-9 \\\\-]{7,16}", "v");
   assert.equal(phonePattern.test("08012345678"), true);
   assert.equal(phonePattern.test("+234 801 234 5678"), true);
   assert.equal(phonePattern.test("not-a-phone"), false);
