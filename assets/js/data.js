@@ -235,4 +235,4 @@ HERBORA.productReviews = {
   } catch (error) {
     console.warn("Herbora store settings could not be loaded.", error);
   }
-})();;
+})();

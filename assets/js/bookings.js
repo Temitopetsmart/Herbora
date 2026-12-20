@@ -25,7 +25,7 @@ const Consult = {
   } catch (error) {
     console.warn("Herbora consultation settings could not be loaded.", error);
   }
-})();;
+})();
 
 const Bookings = (() => {
   const KEY = "herbora_bookings";
