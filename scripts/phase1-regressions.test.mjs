@@ -9,7 +9,7 @@ const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
 
 test("review eligibility requires a paid delivered or collected order containing the product", () => {
   const source = read("assets/js/reviews.js");
-  const declaration = source.match(/const eligibleOrder = \(\) => \{[\s\S]*?\n  \};/)?.[0].replace("const eligibleOrder = ", "");
+  const declaration = source.match(/const eligibleOrder = \(\) => \{[\s\S]*?\n  \};/)?.[0].replace("const eligibleOrder = ", "").replace(/;\s*$/, "");
   assert.ok(declaration, "review eligibility function should exist");
 
   const eligible = (order) => {
