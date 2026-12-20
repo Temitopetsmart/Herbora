@@ -127,7 +127,7 @@
     escapeHtml(paymentLabel(status)) + '</span>';
 
   const nextMilestone = (order) => {
-    if (!order || order.paymentStatus !== "paid" || order.status === "Cancelled") return "";
+    if (!order || order.paymentStatus !== "paid" || order.status === "Cancelled" || order.orderStatus === "cancellation_requested") return "";
     const pickupSteps = ["Confirmed", "Processing", "Ready for pickup", "Collected"];
     const deliverySteps = ["Confirmed", "Processing", "Packed", "Dispatched", "Out for delivery", "Delivered"];
     const steps = order.method === "pickup" ? pickupSteps : deliverySteps;
