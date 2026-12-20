@@ -282,6 +282,11 @@
         "POST", "/orders/" + encodeURIComponent(String(reference)) + "/payment/verify",
         guestPhone ? { phone: guestPhone } : {}, null, mapOne(HerboraContracts.orderViewModel)
       ),
+      requestCancellation: (reference, userId = null, reason = "", guestPhone = null) => run(
+        () => Orders.requestCancellation(reference, userId, reason, guestPhone),
+        "POST", "/orders/" + encodeURIComponent(String(reference)) + "/cancellation-request",
+        { reason, ...(guestPhone ? { phone: guestPhone } : {}) }, null, mapOne(HerboraContracts.orderViewModel)
+      ),
     },
 
     bookings: {
