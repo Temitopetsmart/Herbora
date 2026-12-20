@@ -100,7 +100,7 @@ test("customer and catalogue HTML sinks escape dynamic values", () => {
 
   assert.ok(cart.includes('aria-label="View ${esc(p.name)}"'));
   assert.ok(cart.includes("<strong>${esc(p.name)}</strong>"));
-  assert.ok(cart.includes("${esc(p.size)} &middot;"));
+  assert.ok(cart.includes("${esc(variant.sizeLabel || p.size)} &middot;"));
   assert.ok(cart.includes('aria-label="Remove ${esc(p.name)}"'));
   assert.ok(checkout.includes("${esc(HERBORA.config.address)}"));
   assert.ok(checkout.includes("<span>${esc(label)}</span><span>${esc(amount)}</span>"));
