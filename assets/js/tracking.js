@@ -43,6 +43,7 @@ const trackingStatusIndex = (order, steps) => {
 
 const orderStatusLabel = (order) => {
   if (order.status === "Cancelled") return "Order cancelled";
+  if (order.orderStatus === "cancellation_requested" || order.status === "Cancellation requested") return "Cancellation requested";
   if (order.paymentStatus !== "paid") return "Awaiting payment";
   const labels = {
     Confirmed: "Order confirmed",
