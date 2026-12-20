@@ -398,6 +398,8 @@
           const current = orders.find((item) => item.ref === updated.ref);
           if (!current) throw new ApiError("Order not found.", 404, "order_not_found");
           if (updated.orderStatus === "cancelled" && current.paymentStatus === "paid") throw new ApiError("Paid orders require the cancellation and refund approval process.", 409, "paid_order_requires_review");
+          if (updated.orderStatus === "cancelled" && current.paymentStatus === "processing") throw new ApiError("Wait for payment verification before cancelling this order.", 409, "payment_verification_pending");
+          if (updated.orderStatus === "cancelled" && ["expired", "delivered", "collected"].includes(current.orderStatus)) throw new ApiError("This order is no longer eligible for cancellation.", 409, "order_not_cancellable");
           const next = orders.map((item) => item.ref === updated.ref ? updated : item);
           await write("herbora_orders", next);
           if (updated.orderStatus === "cancelled") await Orders.releaseReservation(updated, false);
