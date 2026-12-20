@@ -4,14 +4,20 @@ const Store = {
   read(key, fallback) {
     try {
       const value = JSON.parse(localStorage.getItem(key));
-      return value == null ? fallback : value;
+      const result = value == null ? fallback : value;
+      return key === "herbora_orders" && Array.isArray(result)
+        ? result.map((order) => HerboraContracts.orderViewModel(order))
+        : result;
     } catch {
       return fallback;
     }
   },
   write(key, value) {
     try {
-      localStorage.setItem(key, JSON.stringify(value));
+      const persisted = key === "herbora_orders" && Array.isArray(value)
+        ? value.map((order) => HerboraContracts.normaliseOrderDto(order))
+        : value;
+      localStorage.setItem(key, JSON.stringify(persisted));
       return true;
     } catch (error) {
       console.error("Herbora demo storage write failed.", error);

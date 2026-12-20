@@ -96,17 +96,29 @@ const Orders = (() => {
     order.paymentStatus = outcome;
     order.txRef = code("TX");
     order.updated = new Date().toISOString();
+    order.updatedAt = order.updated;
+    order.payment = {
+      ...(order.payment || {}),
+      providerReference: order.txRef,
+      status: HerboraContracts.normalisePaymentStatus(outcome),
+      paidAt: outcome === "paid" ? order.updated : null,
+    };
 
     if (order.paymentStatus === "paid") {
       order.status = "Confirmed";
+      order.orderStatus = "confirmed";
+      const note = "Payment was confirmed in this browser demo. The order is awaiting fulfilment.";
+      order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];
+      order.trackingEvents.push({
+        status: "payment_confirmed",
+        note,
+        location: null,
+        occurredAt: order.updated,
+        actorId: null,
+      });
       order.tracking = order.tracking || { currentLocation: null, events: [] };
       order.tracking.events = Array.isArray(order.tracking.events) ? order.tracking.events : [];
-      order.tracking.events.push({
-        status: "Confirmed",
-        note: "Payment was confirmed in this browser demo. The order is awaiting fulfilment.",
-        location: null,
-        timestamp: order.updated,
-      });
+      order.tracking.events.push({ status: "Confirmed", note, location: null, timestamp: order.updated });
     }
 
     Store.write(KEY, all().map((item) => item.ref === ref ? order : item));
