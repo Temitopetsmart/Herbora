@@ -155,6 +155,29 @@ const Orders = (() => {
     }) || null);
   };
 
+  const requestCancellation = async (ref, userId, reason = "", guestPhone = null) => {
+    const order = guestPhone ? await lookup(ref, guestPhone) : await find(ref, userId);
+    if (!order) throw new Error("We could not verify this order.");
+    if (["delivered", "collected", "dispatched", "out_for_delivery", "cancelled", "expired"].includes(order.orderStatus)) {
+      throw new Error("This order is no longer eligible for a cancellation request.");
+    }
+    if (order.orderStatus === "cancellation_requested") return order;
+    order.orderStatus = "cancellation_requested";
+    order.status = "Cancellation requested";
+    order.updated = new Date().toISOString();
+    order.updatedAt = order.updated;
+    order.trackingEvents = [...(order.trackingEvents || []), {
+      status: "cancellation_requested",
+      note: String(reason || "The customer requested order cancellation. The request is awaiting store review."),
+      location: null,
+      occurredAt: order.updated,
+      actorId: order.userId || null
+    }];
+    const records = await all();
+    await HerboraApi.write(KEY, records.map((item) => item.ref === ref ? order : item));
+    return order;
+  };
+
   const pay = async (ref, userId, outcome) => {
     const order = await find(ref, userId);
     if (!order || order.paymentStatus === "paid" || ["Cancelled", "Expired"].includes(order.status)) return order;
@@ -194,5 +217,5 @@ const Orders = (() => {
     return order;
   };
 
-  return { quote, place, find, forUser, lookup, pay, expireIfNeeded, releaseReservation: releaseStock };
+  return { quote, place, find, forUser, lookup, pay, requestCancellation, expireIfNeeded, releaseReservation: releaseStock };
 })();
