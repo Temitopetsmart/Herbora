@@ -74,6 +74,7 @@ Valid fulfilment paths are enforced by the server. A delivery order cannot move 
 | `expired` | Payment expired |
 | `partially_refunded` | Partially refunded |
 | `refunded` | Refunded |
+| `not_required` | Not required (free consultation) |
 
 Payment state is separate from fulfilment state. An admin fulfilment action must never mark a payment paid or refunded.
 
