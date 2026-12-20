@@ -6,6 +6,7 @@ on:
       - main
       - feature/frontend-backend-readiness
       - feature/audit-phase-1-fixes
+      - feature/phase-2-data-contracts
   pull_request:
     branches:
       - main
