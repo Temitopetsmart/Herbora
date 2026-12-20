@@ -206,6 +206,7 @@ A cart response may include server-calculated product names, current unit prices
 {
   "id": "ord_internal_id",
   "publicRef": "HB-UNGUESSABLE-SERVER-REFERENCE",
+  "clientRequestId": "opaque-client-idempotency-key",
   "userId": null,
   "contact": {
     "name": "Customer Name",
@@ -243,7 +244,7 @@ A cart response may include server-calculated product names, current unit prices
   "orderStatus": "pending_payment",
   "paymentStatus": "pending",
   "payment": {
-    "provider": "paystack",
+    "provider": null,
     "providerReference": null,
     "amountMinor": 1150000,
     "currency": "NGN",
