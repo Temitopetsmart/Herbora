@@ -84,6 +84,9 @@ test("expired unpaid guest orders release reserved stock and cannot be paid", as
     method: "pickup", address: null, payWith: "Card", clientRequestId: "guest-expiry",
     contact: { name: "Guest Customer", phone: "+2348012345678", email: "guest@example.com" }
   });
+  const failed = await context.__Orders.pay(order.ref, null, "failed");
+  assert.equal(failed.paymentStatus, "failed");
+  assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 1);
   const saved = records.get("herbora_orders").map(item => item.ref === order.ref
     ? { ...item, expiresAt: new Date(Date.now() - 1000).toISOString() } : item);
   records.set("herbora_orders", saved);
