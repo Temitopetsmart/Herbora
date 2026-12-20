@@ -22,6 +22,8 @@
     herbora_users: { read: "/admin/customers", write: null },
     herbora_store_settings: { read: "/settings/public", write: "/admin/settings" },
     herbora_recent: { read: "/preferences/recent-products", write: "/preferences/recent-products" },
+    herbora_admin_team: { read: "/admin/team", write: "/admin/team" },
+    herbora_launch_checklist: { read: "/admin/launch-checklist", write: "/admin/launch-checklist" },
   });
 
   class ApiError extends Error {
@@ -375,9 +377,16 @@
     },
 
     admin: {
-      read: (key, fallback = []) => key === "herbora_store_settings"
-        ? run(() => read(key, fallback), "GET", "/admin/settings", null, null, mapOne(HerboraContracts.settingsViewModel))
-        : read(key, fallback),
+      read: (key, fallback = []) => {
+        if (key === "herbora_store_settings") {
+          return run(() => read(key, fallback), "GET", "/admin/settings", null, null, mapOne(HerboraContracts.settingsViewModel));
+        }
+        if (key === "herbora_orders") {
+          return run(async () => Promise.all((await read(key, fallback)).map((order) => Orders.expireIfNeeded(order))),
+            "GET", "/admin/orders", null, null, mapList(HerboraContracts.orderViewModel));
+        }
+        return read(key, fallback);
+      },
       write: (key, value) => write(key, value),
       settings: {
         get: () => run(() => read("herbora_store_settings", {}), "GET", "/admin/settings"),
