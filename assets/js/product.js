@@ -19,9 +19,9 @@
 
   const gallery = productGallery(product);
   const variants = Array.isArray(product.variants) ? product.variants : [];
+  const variantLimit = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
   let selectedVariant = variants.find((variant) => variant.isAvailable && variantLimit(variant) > 0) || variants[0] || null;
   const variantPrice = (variant) => HerboraContracts.fromMinorUnits(variant?.priceMinor) ?? product.price;
-  const variantLimit = (variant) => !variant ? 0 : variant.stockQty == null ? (variant.isAvailable ? 20 : 0) : Math.max(0, Number(variant.stockQty) - (Number(variant.reservedQty) || 0));
   const hasAvailableVariant = variants.some((variant) => variant.isAvailable && variantLimit(variant) > 0);
   let activeImage = 0;
   let quantity = 1;
