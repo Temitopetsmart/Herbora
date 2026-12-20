@@ -177,3 +177,39 @@ test("free consultations do not acquire a fake epoch hold", () => {
   assert.equal(dto.holdExpiresAt, null);
   assert.equal(contracts.bookingViewModel(dto).holdUntil, 0);
 });
+
+test("legacy products and categories map to canonical DTOs with one default variant", () => {
+  const category = contracts.categoryViewModel({ id: "blends", name: "Herbal Blends", icon: "fa-bottle-droplet" });
+  const product = contracts.normaliseProductDto({
+    id: 1, slug: "classic-herbal-bitters", name: "Classic Herbal Bitters",
+    category: "blends", price: 4500, size: "500 ml", inStock: true,
+    featured: true, best: true, image: "", description: "Demo product."
+  });
+  assert.equal(category.id, "blends");
+  assert.equal(category.slug, "herbal-blends");
+  assert.equal(product.id, "1");
+  assert.equal(product.categoryId, "blends");
+  assert.equal(product.variants.length, 1);
+  assert.equal(product.variants[0].priceMinor, 450000);
+  assert.equal(product.variants[0].sizeLabel, "500 ml");
+  assert.equal(product.variants[0].stockQty, null);
+  assert.equal(product.variants[0].isAvailable, true);
+  const view = contracts.productViewModel(product, [category]);
+  assert.equal(view.categoryName, "Herbal Blends");
+  assert.equal(view.price, 4500);
+  assert.equal(view.inStock, true);
+});
+
+test("product availability derives from each variant's sellable quantity", () => {
+  const product = contracts.normaliseProductDto({
+    id: "product-x", slug: "product-x", name: "Product X", categoryId: "blends",
+    variants: [
+      { id: "variant-a", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 3, reservedQty: 1 },
+      { id: "variant-b", sizeLabel: "500 ml", priceMinor: 450000, stockQty: 1, reservedQty: 1 }
+    ]
+  });
+  assert.equal(product.variants[0].isAvailable, true);
+  assert.equal(product.variants[1].isAvailable, false);
+  assert.equal(product.variants[1].stockQty, 1);
+  assert.equal(product.variants[1].reservedQty, 1);
+});

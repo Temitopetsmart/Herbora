@@ -328,7 +328,7 @@
         priceMinor,
         stockQty,
         reservedQty,
-        lowStockThreshold:Number.isSafeInteger(Number(variant.lowStockThreshold))?Number(variant.lowStockThreshold):null,
+        lowStockThreshold:variant.lowStockThreshold!==null&&variant.lowStockThreshold!==undefined&&Number.isSafeInteger(Number(variant.lowStockThreshold))?Number(variant.lowStockThreshold):null,
         isAvailable
       };
     });
