@@ -197,23 +197,39 @@
     get("productCategory").value = product?.category || "";
     get("productPrice").value = product ? String(product.price) : "";
     get("productSize").value = product?.size || "";
+    const primaryVariant = product?.variants?.[0] || null;
+    get("productStockQty").value = primaryVariant?.stockQty == null ? "" : String(primaryVariant.stockQty);
+    get("productLowStockThreshold").value = primaryVariant?.lowStockThreshold == null ? "" : String(primaryVariant.lowStockThreshold);
     get("productImage").value = product?.image || "";
     get("productDescription").value = product?.description || "";
     get("productInStock").checked = product ? Boolean(product.inStock) : true;
+    get("productInStock").disabled = primaryVariant?.stockQty != null;
     get("productIsFeatured").checked = Boolean(product?.featured);
     get("productBest").checked = Boolean(product?.best);
     get("productDialog").showModal();
     get("productName").focus();
   };
 
+  get("productStockQty")?.addEventListener("input", () => {
+    const hasQuantity = get("productStockQty").value.trim() !== "";
+    get("productInStock").disabled = hasQuantity;
+    if (hasQuantity) get("productInStock").checked = Number(get("productStockQty").value) > 0;
+  });
+
   const makeProduct = (formValues, current) => {
     const name = formValues.name.trim();
     const category = categories.find((item) => item.id === formValues.category);
     const price = Number(formValues.price);
     const size = formValues.size.trim();
+    const stockText = String(formValues.stockQty ?? "").trim();
+    const thresholdText = String(formValues.lowStockThreshold ?? "").trim();
+    const stockQty = stockText === "" ? null : Number(stockText);
+    const lowStockThreshold = thresholdText === "" ? null : Number(thresholdText);
     if (!name || !category || !Number.isFinite(price) || price <= 0 || !size) {
       throw new Error("Enter a product name, category, valid price and pack size.");
     }
+    if (stockQty !== null && (!Number.isSafeInteger(stockQty) || stockQty < 0)) throw new Error("Stock quantity must be a whole number of zero or more.");
+    if (lowStockThreshold !== null && (!Number.isSafeInteger(lowStockThreshold) || lowStockThreshold < 0)) throw new Error("Low-stock threshold must be a whole number of zero or more.");
     const image = safeImageUrl(formValues.image);
     if (formValues.image.trim() && !image) throw new Error("Use a valid HTTP or HTTPS image URL.");
     let slug = slugify(name);
@@ -222,18 +238,34 @@
       product.id !== current?.id && product.slug === candidate
     );
     if (slugUsed(slug)) slug += "-" + (current?.id || (Math.max(0, ...products.map((p) => Number(p.id) || 0)) + 1));
+    const id = current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1);
+    const currentVariant = current?.variants?.[0] || {};
+    const reservedQty = Number.isSafeInteger(currentVariant.reservedQty) ? currentVariant.reservedQty : 0;
+    const available = stockQty === null ? Boolean(formValues.inStock) : stockQty - reservedQty > 0;
+    const primaryVariant = {
+      id: currentVariant.id || "var_" + String(id) + "_default",
+      sku: currentVariant.sku || null,
+      name: size,
+      sizeLabel: size,
+      priceMinor: HerboraContracts.toMinorUnits(Math.round(price)),
+      stockQty,
+      reservedQty,
+      lowStockThreshold,
+      isAvailable: available
+    };
     return {
       ...(current || {}),
-      id: current?.id || (Math.max(0, ...products.map((product) => Number(product.id) || 0)) + 1),
+      id,
       slug,
       name,
       category: category.id,
       categoryId: category.id,
       price: Math.round(price),
       size,
+      variants: [primaryVariant, ...(current?.variants?.slice(1) || [])],
       description: formValues.description.trim(),
       image,
-      inStock: Boolean(formValues.inStock),
+      inStock: available,
       featured: Boolean(formValues.featured),
       best: Boolean(formValues.best),
       tone: current?.tone || "#355b40",
@@ -260,6 +292,8 @@
         category: get("productCategory").value,
         price: get("productPrice").value,
         size: get("productSize").value,
+        stockQty: get("productStockQty").value,
+        lowStockThreshold: get("productLowStockThreshold").value,
         image: get("productImage").value,
         description: get("productDescription").value,
         inStock: get("productInStock").checked,

@@ -108,10 +108,12 @@
       <div class="admin-form-field"><label for="productCategory">Category <span>*</span></label><select class="form-select" id="productCategory" required></select></div>
       <div class="admin-form-field"><label for="productPrice">Selling price (₦) <span>*</span></label><input class="form-control" id="productPrice" type="number" min="1" step="1" required placeholder="4500"></div>
       <div class="admin-form-field"><label for="productSize">Pack size <span>*</span></label><input class="form-control" id="productSize" maxlength="40" required placeholder="e.g. 500 ml"></div>
+      <div class="admin-form-field"><label for="productStockQty">Stock quantity</label><input class="form-control" id="productStockQty" type="number" min="0" step="1" placeholder="Leave blank if not supplied"><small>Enter the total quantity on hand. Reserved units are tracked separately by orders.</small></div>
+      <div class="admin-form-field"><label for="productLowStockThreshold">Low-stock alert threshold</label><input class="form-control" id="productLowStockThreshold" type="number" min="0" step="1" placeholder="Optional"><small>Show a low-stock warning when sellable stock reaches this quantity.</small></div>
       <div class="admin-form-field"><label for="productImage">Product image URL</label><input class="form-control" id="productImage" type="url" placeholder="https://..."><small>Use an approved image URL. Leave blank for an illustrative category image.</small></div>
       <div class="admin-form-field admin-form-wide"><label for="productDescription">Product description</label><textarea class="form-control" id="productDescription" rows="3" maxlength="600" placeholder="Write a clear description without unverified health or treatment claims."></textarea></div>
       <div class="admin-form-field admin-form-wide"><div class="admin-check-grid">
-        <label class="admin-check-card"><input id="productInStock" type="checkbox" checked><span><strong>Available to order</strong><small>Customers can add this product to their basket.</small></span></label>
+        <label class="admin-check-card"><input id="productInStock" type="checkbox" checked><span><strong>Available to order</strong><small>Used only when no stock quantity has been configured.</small></span></label>
         <label class="admin-check-card"><input id="productIsFeatured" type="checkbox"><span><strong>Featured product</strong><small>Show this product in the homepage featured section.</small></span></label>
         <label class="admin-check-card"><input id="productBest" type="checkbox"><span><strong>Best seller marker</strong><small>Keep this merchandising flag for future sections.</small></span></label>
       </div></div>
