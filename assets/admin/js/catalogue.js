@@ -18,7 +18,10 @@
   const read = (key, fallback) => {
     try {
       const value = JSON.parse(localStorage.getItem(key));
-      return value == null ? fallback : value;
+      const result = value == null ? fallback : value;
+      return key === "herbora_orders" && Array.isArray(result)
+        ? result.map((order) => HerboraContracts.orderViewModel(order))
+        : result;
     } catch {
       return fallback;
     }

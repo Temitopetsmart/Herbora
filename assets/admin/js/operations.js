@@ -11,7 +11,7 @@
   if(!reportsPage&&!settingsPage&&!accessPage)return;
   const $=id=>document.getElementById(id);
   const arr=x=>Array.isArray(x)?x:[];
-  const read=(key,fallback=[])=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
+  const read=(key,fallback=[])=>{try{const value=JSON.parse(localStorage.getItem(key))??fallback;return key==="herbora_orders"&&Array.isArray(value)?value.map(order=>HerboraContracts.orderViewModel(order)):value;}catch{return fallback;}};
   const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this change.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);

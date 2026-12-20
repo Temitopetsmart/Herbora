@@ -15,7 +15,7 @@
   const readOrders = () => {
     try {
       const value = JSON.parse(localStorage.getItem(ORDER_KEY));
-      return Array.isArray(value) ? value : [];
+      return Array.isArray(value) ? value.map((order) => HerboraContracts.orderViewModel(order)) : [];
     } catch {
       return [];
     }
@@ -30,7 +30,7 @@
   };
   const writeOrders = (orders) => {
     try {
-      localStorage.setItem(ORDER_KEY, JSON.stringify(orders));
+      localStorage.setItem(ORDER_KEY, JSON.stringify(orders.map((order) => HerboraContracts.normaliseOrderDto(order))));
       return true;
     } catch {
       notify("The browser could not save this update. Check available storage space.");
@@ -348,16 +348,22 @@
       Collected: "Your order has been collected."
     };
     order.status = requested;
+    order.orderStatus = HerboraContracts.normaliseOrderStatus(requested);
     order.updated = now;
+    order.updatedAt = now;
     order.tracking = order.tracking && typeof order.tracking === "object"
       ? order.tracking : { currentLocation: null, events: [] };
     order.tracking.events = safeArray(order.tracking.events);
     if (locationText) order.tracking.currentLocation = locationText;
-    order.tracking.events.push({
-      status: requested,
-      note: noteText || defaultNotes[requested] || "Your order status has been updated.",
+    const eventNote = noteText || defaultNotes[requested] || "Your order status has been updated.";
+    order.tracking.events.push({ status: requested, note: eventNote, location: locationText || null, timestamp: now });
+    order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];
+    order.trackingEvents.push({
+      status: HerboraContracts.normaliseTrackingStatus(requested),
+      note: eventNote,
       location: locationText || null,
-      timestamp: now
+      occurredAt: now,
+      actorId: null
     });
     if (!saveUpdatedOrder(order)) return;
     renderOrders();
@@ -376,16 +382,16 @@
     if (!window.confirm("Cancel order " + order.ref + "? This will add a cancellation update to its tracking history.")) return;
     const now = new Date().toISOString();
     order.status = "Cancelled";
+    order.orderStatus = "cancelled";
     order.updated = now;
+    order.updatedAt = now;
     order.tracking = order.tracking && typeof order.tracking === "object"
       ? order.tracking : { currentLocation: null, events: [] };
     order.tracking.events = safeArray(order.tracking.events);
-    order.tracking.events.push({
-      status: "Order cancelled",
-      note: "The store cancelled this unpaid order.",
-      location: null,
-      timestamp: now
-    });
+    const eventNote = "The store cancelled this unpaid order.";
+    order.tracking.events.push({ status: "Order cancelled", note: eventNote, location: null, timestamp: now });
+    order.trackingEvents = Array.isArray(order.trackingEvents) ? order.trackingEvents : [];
+    order.trackingEvents.push({ status: "cancelled", note: eventNote, location: null, occurredAt: now, actorId: null });
     if (!saveUpdatedOrder(order)) return;
     renderOrders();
     renderOrderDetails(order);

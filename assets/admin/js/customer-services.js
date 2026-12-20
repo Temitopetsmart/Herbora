@@ -9,7 +9,7 @@
   if (!customersPage && !bookingsPage && !reviewsPage) return;
   const $=id=>document.getElementById(id);
   const arr=value=>Array.isArray(value)?value:[];
-  const read=key=>{try{return JSON.parse(localStorage.getItem(key))??[];}catch{return [];}};
+  const read=key=>{try{const value=JSON.parse(localStorage.getItem(key))??[];return key==="herbora_orders"&&Array.isArray(value)?value.map(order=>HerboraContracts.orderViewModel(order)):value;}catch{return [];}};
   const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{toast("The browser could not save this update.");return false;}};
   const esc=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const money=value=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:0}).format(Number(value)||0);
