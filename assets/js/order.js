@@ -113,7 +113,7 @@ ${order.paymentStatus === "processing"
             : ""}
         </div>
         ${tracking(order)}
-        ${!["delivered", "collected", "dispatched", "out_for_delivery", "ready_for_pickup", "cancellation_requested"].includes(order.orderStatus) ? '<p class="text-center mt-3"><button class="btn btn-link link-herb" data-request-cancel type="button">Request order cancellation</button></p>' : order.orderStatus === "cancellation_requested" ? '<p class="meta text-center mt-3">Your cancellation request is awaiting store review.</p>' : ""}
+        ${!["delivered", "collected", "cancelled", "expired", "cancellation_requested"].includes(order.orderStatus) ? '<p class="text-center mt-3"><button class="btn btn-link link-herb" data-request-cancel type="button">Request order cancellation</button></p>' : order.orderStatus === "cancellation_requested" ? '<p class="meta text-center mt-3">Your cancellation request is awaiting store review.</p>' : ""}
         <div class="order-next-actions d-flex flex-wrap justify-content-center gap-2">
           <a class="btn btn-herb" href="track.html?ref=${encodeURIComponent(order.ref)}">Track this order</a>
           ${order.userId ? '<a class="btn btn-outline-herb" href="account.html">My orders</a>' : ""}
