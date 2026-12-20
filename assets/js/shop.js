@@ -7,7 +7,7 @@
   $("category").insertAdjacentHTML(
     "beforeend",
     HERBORA.categories
-      .map((c) => `<option value="${c.id}">${c.name}</option>`)
+      .map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`)
       .join(""),
   );
 
