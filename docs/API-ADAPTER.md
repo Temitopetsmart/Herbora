@@ -51,6 +51,7 @@ Requests use same-origin credentials, JSON, and the CSRF token from `<meta name=
 | Order quote / create / detail / tracking | POST `/orders/quote`, POST `/orders`, GET `/orders/{reference}`, POST `/orders/track` |
 | Start order payment | POST `/orders/{reference}/payment` |
 | Verify order payment | POST `/orders/{reference}/payment/verify` |
+| Request order cancellation | POST `/orders/{reference}/cancellation-request` |
 | Consultation slots / create / detail | GET `/consultations/slots?date=...`, POST `/consultations`, GET `/consultations/{reference}` |
 | Consultation payment / cancellation | POST `/consultations/{reference}/payment`, POST `/consultations/{reference}/cancel` |
 | Product reviews / report | GET `/products/{id}/reviews`, POST `/reviews/{id}/reports` |
@@ -70,6 +71,7 @@ These paths define the frontend integration contract only. No PHP route or datab
 - `PATCH /admin/orders/{reference}/status` accepts a canonical next status, optional location and customer-facing note. The server must validate the state transition and reject fulfilment before payment or direct cancellation of paid orders.
 - `POST /orders/{reference}/payment` creates or reuses a hosted payment session. In HTTP mode, the response may include `checkoutUrl`; the frontend only redirects to an HTTPS Paystack or Flutterwave checkout host. It never sends a client-selected `paid` outcome.
 - The provider return page calls `POST /orders/{reference}/payment/verify`. The server independently verifies the transaction with the provider and matches the provider reference, order amount and currency. A signed webhook remains the authoritative asynchronous confirmation path; both paths must be idempotent.
+- `POST /orders/{reference}/cancellation-request` records a customer request before fulfilment. It does not cancel the order or issue a refund; admin approval and provider-verified refund handling remain separate actions.
 - Guest order lookup uses `POST /orders/track` with the unpredictable order reference and checkout phone. The server must rate-limit attempts and apply the agreed verification policy. Do not expose guest order details from a reference-only request.
 - Payment states include `pending`, `processing`, `paid`, `failed` and `expired`. Only a verified server response may transition an HTTP order to `paid`.
 
