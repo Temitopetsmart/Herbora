@@ -358,11 +358,30 @@ Reports are separate records, not an array of bare review IDs:
 
 ## 4. Store settings
 
-Separate public storefront settings from private operational settings.
+Separate public storefront settings from private operational settings. The local preview now normalises legacy flat settings into this public DTO:
 
-Public settings may include store display name, public contact email/phone, WhatsApp number, pickup address/note, delivery zones and state-based delivery fees, free-delivery threshold and consultation schedule/fees.
+```json
+{
+  "id": "store",
+  "storeName": "Herbora",
+  "publicContact": { "email": "hello@example.com", "phone": "+2348012345678", "whatsapp": "2348012345678" },
+  "pickup": { "address": "Store address", "note": "" },
+  "delivery": {
+    "zones": [{ "state": "Ogun", "feeMinor": 250000, "etaLabel": "1–3 business days", "active": true }],
+    "freeDeliveryThresholdMinor": 3000000
+  },
+  "consultation": {
+    "days": [1, 2, 3, 4, 5], "times": ["09:00", "10:00", "11:00"],
+    "feeMinor": 500000, "daysAhead": 30, "timeZone": "Africa/Lagos"
+  },
+  "currency": "NGN", "timeZone": "Africa/Lagos",
+  "updatedAt": "2026-12-20T12:00:00.000Z", "updatedBy": null
+}
+```
 
-Private settings include payment provider secrets, webhook secrets, SMTP credentials and other service credentials. They are never returned by public endpoints, embedded in JavaScript or stored in localStorage.
+Public settings may include store display name, public contact email/phone, WhatsApp number, pickup address/note, delivery zones and state-based delivery fees, free-delivery threshold and consultation schedule/fees. Money is stored in integer minor units.
+
+Private settings include payment provider secrets, webhook secrets, SMTP credentials and other service credentials. They are never returned by public endpoints, embedded in JavaScript or stored in localStorage. The preview settings driver deliberately ignores unknown/private fields.
 
 ## 5. API response and error conventions
 
