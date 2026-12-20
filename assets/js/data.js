@@ -249,24 +249,23 @@ HERBORA.productReviews = {
 
     if (Array.isArray(savedProducts)) {
       HERBORA.products = savedProducts.filter((product) =>
-        product && Number.isFinite(Number(product.id)) &&
+        product && String(product.id ?? "").trim() &&
         typeof product.slug === "string" && typeof product.name === "string" &&
-        typeof product.category === "string"
+        (typeof product.categoryId === "string" || typeof product.category === "string")
       ).map((product) => ({
         ...product,
-        id: Number(product.id),
-        price: Math.max(0, Number(product.price) || 0),
-        inStock: Boolean(product.inStock),
-        featured: Boolean(product.featured),
-        best: Boolean(product.best),
-        size: String(product.size || ""),
+        id: String(product.id),
         description: String(product.description || ""),
-        image: String(product.image || ""),
       }));
     }
   } catch (error) {
     console.warn("Herbora catalogue preview data could not be loaded.", error);
   }
+  HERBORA.categories = HERBORA.categories.map((category) => HerboraContracts.categoryViewModel(category));
+  HERBORA.products = HERBORA.products.map((product) => HerboraContracts.productViewModel({
+    ...product,
+    description: product.description || descriptions[String(product.id)] || "",
+  }, HERBORA.categories));
 })();
 
 
