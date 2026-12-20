@@ -28,15 +28,6 @@
   }
   const readOrders = () => Array.isArray(orderRecords) ? orderRecords : [];
   const readUsers = () => Array.isArray(userRecords) ? userRecords : [];
-  const writeOrders = async (orders) => {
-    try {
-      orderRecords = await HerboraApi.admin.write(ORDER_KEY, orders);
-      return true;
-    } catch (error) {
-      notify(error.message || "The browser could not save this update. Please try again.");
-      return false;
-    }
-  };
   const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, (char) => ({
     "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
   }[char]));
