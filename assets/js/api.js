@@ -351,9 +351,12 @@
       orders: {
         updateStatus: (updated) => run(async () => {
           const orders = await read("herbora_orders", []);
+          const current = orders.find((item) => item.ref === updated.ref);
+          if (!current) throw new ApiError("Order not found.", 404, "order_not_found");
+          if (updated.orderStatus === "cancelled" && current.paymentStatus === "paid") throw new ApiError("Paid orders require the cancellation and refund approval process.", 409, "paid_order_requires_review");
           const next = orders.map((item) => item.ref === updated.ref ? updated : item);
-          if (!next.some((item) => item.ref === updated.ref)) throw new ApiError("Order not found.", 404, "order_not_found");
           await write("herbora_orders", next);
+          if (updated.orderStatus === "cancelled") await Orders.releaseReservation(updated, false);
           return updated;
         }, "PATCH", "/admin/orders/" + encodeURIComponent(String(updated.ref)) + "/status", {
           status: updated.orderStatus,
