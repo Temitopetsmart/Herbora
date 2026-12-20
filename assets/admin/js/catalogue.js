@@ -162,7 +162,13 @@
     target.innerHTML = filtered.length ? filtered.map((product) => {
       const category = categories.find((item) => item.id === product.category);
       const image = productImage(product);
+      const primaryVariant = product.variants?.[0] || null;
+      const stockQty = Number.isSafeInteger(primaryVariant?.stockQty) ? primaryVariant.stockQty : null;
+      const reservedQty = Number.isSafeInteger(primaryVariant?.reservedQty) ? primaryVariant.reservedQty : 0;
+      const sellableQty = stockQty === null ? null : Math.max(0, stockQty - reservedQty);
       const stockClass = product.inStock ? "catalogue-stock-available" : "catalogue-stock-unavailable";
+      const stockLabel = stockQty === null ? (product.inStock ? "Available" : "Out of stock") : sellableQty + " available";
+      const stockToggle = stockQty === null ? '<button type="button" class="admin-icon-action" data-stock-product="' + escapeHtml(product.id) + '" aria-label="' + (product.inStock ? "Mark out of stock" : "Mark available") + '" title="' + (product.inStock ? "Mark out of stock" : "Mark available") + '"><i class="fa-solid ' + (product.inStock ? "fa-box" : "fa-box-open") + '"></i></button>' : "";
       return `
         <tr>
           <td>
@@ -174,11 +180,11 @@
           <td>${escapeHtml(category?.name || "Unassigned")}</td>
           <td class="admin-product-price">${escapeHtml(money(product.price))}</td>
           <td>${escapeHtml(product.size || "—")}</td>
-          <td><span class="catalogue-stock-badge ${stockClass}">${product.inStock ? "Available" : "Out of stock"}</span></td>
+          <td><span class="catalogue-stock-badge ${stockClass}">${escapeHtml(stockLabel)}</span>${reservedQty ? '<small class="admin-order-subref">Reserved: ' + reservedQty + '</small>' : ""}</td>
           <td><button class="admin-feature-toggle ${product.featured ? "is-featured" : ""}" type="button" data-feature-product="${product.id}" aria-pressed="${Boolean(product.featured)}" aria-label="${product.featured ? "Remove featured status" : "Mark as featured"}"><i class="fa-${product.featured ? "solid" : "regular"} fa-star"></i></button></td>
           <td><div class="admin-row-actions">
             <button type="button" class="admin-icon-action" data-edit-product="${product.id}" aria-label="Edit ${escapeHtml(product.name)}" title="Edit"><i class="fa-solid fa-pen"></i></button>
-            <button type="button" class="admin-icon-action" data-stock-product="${product.id}" aria-label="${product.inStock ? "Mark out of stock" : "Mark available"}" title="${product.inStock ? "Mark out of stock" : "Mark available"}"><i class="fa-solid ${product.inStock ? "fa-box" : "fa-box-open"}"></i></button>
+            ${stockToggle}
             <button type="button" class="admin-icon-action is-danger" data-delete-product="${product.id}" aria-label="Delete ${escapeHtml(product.name)}" title="Delete"><i class="fa-regular fa-trash-can"></i></button>
           </div></td>
         </tr>`;
@@ -330,11 +336,15 @@
       return;
     }
     if (stock || feature) {
-      const id = Number((stock || feature).dataset.stockProduct || (feature || stock).dataset.featureProduct);
-      products = products.map((product) => product.id === id
-        ? { ...product, ...(stock ? { inStock: !product.inStock } : { featured: !product.featured }) }
-        : product
-      );
+      const id = String((stock || feature).dataset.stockProduct || (feature || stock).dataset.featureProduct);
+      products = products.map((product) => {
+        if (String(product.id) !== id) return product;
+        if (!stock) return { ...product, featured: !product.featured };
+        const available = !product.inStock;
+        const variants = [...(product.variants || [])];
+        if (variants[0]) variants[0] = { ...variants[0], stockQty: available ? null : 0, reservedQty: 0, isAvailable: available };
+        return { ...product, variants, inStock: available };
+      });
       if (persistProducts()) {
         renderProducts();
         notify(stock ? "Product availability updated." : "Featured status updated.");
