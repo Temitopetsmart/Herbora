@@ -1,0 +1,109 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import path from "node:path";
+import vm from "node:vm";
+import test from "node:test";
+
+const root = path.resolve(import.meta.dirname, "..");
+const read = (file) => fs.readFileSync(path.join(root, file), "utf8");
+
+test("guest order creation reserves stock and successful preview payment commits it", async () => {
+  const products = [{
+    id: "p-1", slug: "herbal-blend", name: "Herbal Blend", status: "active",
+    price: 2500, variants: [{ id: "v-1", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 4, reservedQty: 0, isAvailable: true }]
+  }];
+  const records = new Map([["herbora_products", products], ["herbora_orders", []]]);
+  let sequence = 0;
+  const context = {
+    HERBORA: { products, categories: [], config: { address: "Igbesa" } },
+    HerboraContracts: {
+      fromMinorUnits: value => Number(value) / 100,
+      toMinorUnits: value => Math.round(Number(value) * 100),
+      normalisePaymentStatus: value => value === "cancelled" ? "failed" : value
+    },
+    Delivery: { states: ["Ogun"], fee: () => 0 },
+    crypto: { randomUUID: () => "uuid-" + (++sequence) },
+    HerboraApi: {
+      read: async (key, fallback) => records.has(key) ? structuredClone(records.get(key)) : structuredClone(fallback),
+      write: async (key, value) => { records.set(key, structuredClone(value)); return value; }
+    },
+    Date,
+    console
+  };
+  vm.runInNewContext(read("assets/js/orders.js"), context);
+  const orders = context.Orders;
+  const details = {
+    lines: [{ productId: "p-1", variantId: "v-1", qty: 2 }],
+    method: "pickup", address: null, payWith: "Card", clientRequestId: "client-request-1",
+    contact: { name: "Guest Customer", phone: "+2348012345678", email: "guest@example.com" }
+  };
+  const created = await orders.place(null, details);
+  assert.equal(created.userId, null);
+  assert.equal(created.createdBy, null);
+  assert.equal(created.paymentStatus, "pending");
+  assert.equal((await orders.place(null, details)).ref, created.ref);
+  assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 2);
+
+  const paid = await orders.pay(created.ref, null, "paid");
+  assert.equal(paid.paymentStatus, "paid");
+  assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 0);
+  assert.equal(records.get("herbora_products")[0].variants[0].stockQty, 2);
+});
+
+test("expired unpaid guest orders release reserved stock and cannot be paid", async () => {
+  const products = [{
+    id: "p-1", slug: "herbal-blend", name: "Herbal Blend", status: "active",
+    price: 2500, variants: [{ id: "v-1", sizeLabel: "250 ml", priceMinor: 250000, stockQty: 4, reservedQty: 0, isAvailable: true }]
+  }];
+  const records = new Map([["herbora_products", products], ["herbora_orders", []]]);
+  let sequence = 0;
+  const context = {
+    HERBORA: { products, categories: [], config: {} },
+    HerboraContracts: {
+      fromMinorUnits: value => Number(value) / 100,
+      toMinorUnits: value => Math.round(Number(value) * 100),
+      normalisePaymentStatus: value => value
+    },
+    Delivery: { states: ["Ogun"], fee: () => 0 },
+    crypto: { randomUUID: () => "uuid-" + (++sequence) },
+    HerboraApi: {
+      read: async (key, fallback) => records.has(key) ? structuredClone(records.get(key)) : structuredClone(fallback),
+      write: async (key, value) => { records.set(key, structuredClone(value)); return value; }
+    },
+    Date,
+    console
+  };
+  vm.runInNewContext(read("assets/js/orders.js"), context);
+  const order = await context.Orders.place(null, {
+    lines: [{ productId: "p-1", variantId: "v-1", qty: 1 }],
+    method: "pickup", address: null, payWith: "Card", clientRequestId: "guest-expiry",
+    contact: { name: "Guest Customer", phone: "+2348012345678", email: "guest@example.com" }
+  });
+  const saved = records.get("herbora_orders").map(item => item.ref === order.ref
+    ? { ...item, expiresAt: new Date(Date.now() - 1000).toISOString() } : item);
+  records.set("herbora_orders", saved);
+  const expired = await context.Orders.find(order.ref, null);
+  assert.equal(expired.paymentStatus, "expired");
+  assert.equal(expired.orderStatus, "expired");
+  assert.equal(records.get("herbora_products")[0].variants[0].reservedQty, 0);
+  const paymentAttempt = await context.Orders.pay(order.ref, null, "paid");
+  assert.equal(paymentAttempt.paymentStatus, "expired");
+});
+
+test("HTTP payment initiation ignores browser-supplied payment outcomes", () => {
+  const api = read("assets/js/api.js");
+  const method = api.match(/startPayment: \(reference, userId, outcome = "paid", guestPhone = null\) => run\([\s\S]*?\n      \),/)?.[0];
+  assert.ok(method, "payment initiation adapter method should exist");
+  assert.match(method, /"POST", "\/orders\/"/);
+  assert.doesNotMatch(method, /outcome\s*\}/, "the HTTP request must not send a client-selected paid/failed outcome");
+  assert.match(api, /payment\/verify/);
+});
+
+test("guest checkout does not require a signed-in account and collects contact email", () => {
+  const checkout = read("assets/js/checkout.js");
+  assert.match(checkout, /HerboraApi\.auth\.current\(\)/);
+  assert.match(checkout, /id: null, name: ""/);
+  assert.match(checkout, /Email address/);
+  assert.match(checkout, /clientRequestId/);
+  assert.doesNotMatch(checkout, /Auth\.requireLogin\(\)/);
+});
