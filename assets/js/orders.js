@@ -6,6 +6,34 @@ const Orders = (() => {
     return Array.isArray(records) ? records.filter((order) => order && typeof order === "object") : [];
   };
   const code = (prefix) => prefix + "-" + crypto.randomUUID().replaceAll("-", "").slice(0, 20).toUpperCase();
+  const reserveStock = async (lines) => {
+    const products = await HerboraApi.read("herbora_products", HERBORA.products);
+    const next = products.map((product) => ({ ...product, variants: (product.variants || []).map((variant) => ({ ...variant })) }));
+    for (const line of lines) {
+      const product = next.find((item) => String(item.id) === String(line.productId));
+      const variant = product?.variants.find((item) => String(item.id) === String(line.variantId));
+      if (!variant || variant.stockQty == null) continue;
+      const available = Number(variant.stockQty) - (Number(variant.reservedQty) || 0);
+      if (!Number.isSafeInteger(available) || available < line.qty) throw new Error("Stock changed while creating your order. Please review your basket.");
+      variant.reservedQty = (Number(variant.reservedQty) || 0) + line.qty;
+    }
+    await HerboraApi.write("herbora_products", next);
+    HERBORA.products = next;
+  };
+  const releaseStock = async (order, commit = false) => {
+    const products = await HerboraApi.read("herbora_products", HERBORA.products);
+    const next = products.map((product) => {
+      const variants = (product.variants || []).map((variant) => {
+        const qty = (order.items || []).filter((line) => String(line.productId ?? line.id) === String(product.id) && String(line.variantId) === String(variant.id)).reduce((sum, line) => sum + (Number(line.qty) || 0), 0);
+        if (!qty || variant.stockQty == null) return variant;
+        const reservedQty = Math.max(0, (Number(variant.reservedQty) || 0) - qty);
+        return { ...variant, reservedQty, stockQty: commit ? Math.max(0, Number(variant.stockQty) - qty) : variant.stockQty };
+      });
+      return { ...product, variants };
+    });
+    await HerboraApi.write("herbora_products", next);
+    HERBORA.products = next;
+  };
 
   const quote = (lines, method, state) => {
     const items = lines.flatMap((line) => {
@@ -23,8 +51,7 @@ const Orders = (() => {
     return { items, subtotal, fee, total: subtotal + (fee || 0) };
   };
 
-  const place = async (userId, { lines, method, address, contact, payWith }) => {
-    if (!userId) throw new Error("Please log in before placing an order.");
+  const place = async (userId, { lines, method, address, contact, payWith, clientRequestId }) => {
     if (!Array.isArray(lines) || !lines.length) throw new Error("Your basket is empty.");
     if (!["delivery", "pickup"].includes(method)) throw new Error("Choose a valid fulfilment method.");
     if (!contact || String(contact.name || "").trim().length < 2 || !/^\+?[0-9\s-]{7,16}$/.test(String(contact.phone || "").trim())) {
@@ -35,7 +62,11 @@ const Orders = (() => {
     }
     if (!["Card", "Bank transfer"].includes(payWith)) throw new Error("Choose a valid payment method.");
     const orders = await all();
-    const unpaid = orders.find((order) => order.userId === userId && order.paymentStatus !== "paid" && order.status !== "Cancelled");
+    const customerId = userId == null ? null : String(userId);
+    const duplicate = clientRequestId && orders.find((order) => order.clientRequestId === clientRequestId);
+    if (duplicate) return duplicate;
+    const unpaid = orders.find((order) => order.userId === customerId && !["paid", "failed", "expired", "refunded"].includes(order.paymentStatus) && order.orderStatus !== "cancelled" && Date.parse(order.expiresAt || "") > Date.now());
+    if (unpaid) throw new Error("You already have an unpaid order (" + unpaid.ref + "). Continue payment or wait for it to expire before creating another.");
     const created = new Date().toISOString();
     const quoteData = quote(lines, method, address?.state);
     if (!quoteData.items.length || quoteData.items.length !== lines.length || quoteData.items.some((item) => item.qty > 20) || !Number.isFinite(quoteData.total) || quoteData.total <= 0 || quoteData.fee === null) {
@@ -49,7 +80,7 @@ const Orders = (() => {
       id: orderId,
       publicRef,
       ref: publicRef,
-      userId: String(userId),
+      userId: customerId,
       createdAt: created,
       updatedAt: created,
       created,
@@ -58,7 +89,8 @@ const Orders = (() => {
       method,
       addressSnapshot: method === "delivery" ? address : null,
       address: method === "delivery" ? address : null,
-      contact,
+      contact: { name: String(contact.name).trim(), phone: String(contact.phone).trim(), email: String(contact.email || "").trim().toLowerCase() },
+      clientRequestId: clientRequestId || null,
       paymentMethod: payWith,
       payWith,
       ...quoteData,
@@ -77,10 +109,16 @@ const Orders = (() => {
       trackingCurrentLocation: null,
       trackingEvents: [{ status: "order_placed", note: orderNote, location: null, occurredAt: created, actorId: null }],
       tracking: { currentLocation: null, events: [{ status: "Order placed", note: orderNote, location: null, timestamp: created }] },
-      createdBy: String(userId),
+      createdBy: customerId,
       updatedBy: null,
     };
-    await HerboraApi.write(KEY, [...orders.filter((item) => item.ref !== order.ref), order]);
+    await reserveStock(order.items);
+    try {
+      await HerboraApi.write(KEY, [...orders, order]);
+    } catch (error) {
+      await releaseStock(order, false).catch(() => {});
+      throw error;
+    }
     return order;
   };
 
@@ -107,7 +145,18 @@ const Orders = (() => {
 
   const pay = async (ref, userId, outcome) => {
     const order = await find(ref, userId);
-    if (!order || order.paymentStatus === "paid" || order.status === "Cancelled") return order;
+    if (!order || order.paymentStatus === "paid" || ["Cancelled", "Expired"].includes(order.status)) return order;
+    if (Date.parse(order.expiresAt || "") <= Date.now()) {
+      order.paymentStatus = "expired";
+      order.orderStatus = "expired";
+      order.status = "Expired";
+      order.updated = new Date().toISOString();
+      order.updatedAt = order.updated;
+      order.trackingEvents = [...(order.trackingEvents || []), { status: "expired", note: "The unpaid order expired. Reserved stock was released.", location: null, occurredAt: order.updated, actorId: null }];
+      await HerboraApi.write(KEY, (await all()).map((item) => item.ref === ref ? order : item));
+      await releaseStock(order, false);
+      return order;
+    }
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
     order.paymentStatus = outcome;
@@ -140,6 +189,7 @@ const Orders = (() => {
 
     const orders = await all();
     await HerboraApi.write(KEY, orders.map((item) => item.ref === ref ? order : item));
+    if (order.paymentStatus === "paid") await releaseStock(order, true);
     return order;
   };
 
