@@ -45,3 +45,37 @@ test("Lagos consultation slots convert to UTC", () => {
   assert.equal(contracts.lagosDateTimeToIso("2026-12-21", "25:00"), null);
   assert.equal(contracts.lagosDateTimeToIso("2026-02-31", "09:00"), null);
 });
+
+test("legacy orders normalise to canonical DTOs and UI view models", () => {
+  const legacy = {
+    ref: "HB-LEGACY-REF",
+    userId: "customer-1",
+    created: "2026-12-20T12:00:00+01:00",
+    updated: "2026-12-20T12:05:00+01:00",
+    method: "delivery",
+    address: { state: "Ogun", lga: "Ado-Odo/Ota" },
+    items: [{ id: 7, name: "Classic Herbal Bitters", size: "500 ml", price: 4500, qty: 2 }],
+    subtotal: 9000,
+    fee: 2500,
+    total: 11500,
+    status: "Awaiting payment",
+    paymentStatus: "pending",
+    tracking: { events: [{ status: "Order placed", note: "Created", timestamp: "2026-12-20T12:00:00+01:00" }] }
+  };
+  const dto = contracts.normaliseOrderDto(legacy);
+  assert.equal(dto.id, "HB-LEGACY-REF");
+  assert.equal(dto.publicRef, "HB-LEGACY-REF");
+  assert.equal(dto.orderStatus, "pending_payment");
+  assert.equal(dto.paymentStatus, "pending");
+  assert.equal(dto.totalMinor, 1150000);
+  assert.equal(dto.items[0].productId, "7");
+  assert.equal(dto.items[0].unitPriceMinor, 450000);
+  assert.equal(dto.trackingEvents[0].status, "order_placed");
+  assert.equal(dto.createdAt, "2026-12-20T11:00:00.000Z");
+
+  const view = contracts.orderViewModel(dto);
+  assert.equal(view.status, "Awaiting payment");
+  assert.equal(view.total, 11500);
+  assert.equal(view.items[0].price, 4500);
+  assert.equal(view.tracking.events[0].status, "Order placed");
+});
