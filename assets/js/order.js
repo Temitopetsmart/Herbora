@@ -198,7 +198,7 @@ ${HerboraApi.driver === "local" && order.method === "delivery" && order.address?
         if (!rawUrl) throw new Error("The payment provider did not return a checkout URL. Please try again.");
         const target = new URL(rawUrl);
         const host = target.hostname.toLowerCase();
-        const allowed = target.protocol === "https:" && (host === "paystack.com" || host.endsWith(".paystack.com") || host === "flutterwave.com" || host.endsWith(".flutterwave.com"));
+        const allowed = target.protocol === "https:" && ["checkout.paystack.com", "checkout.flutterwave.com", "rave.flutterwave.com"].includes(host);
         if (!allowed) throw new Error("The payment provider returned an untrusted checkout address.");
         location.assign(target.href);
         return;
