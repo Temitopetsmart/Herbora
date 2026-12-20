@@ -60,6 +60,7 @@ Requests use same-origin credentials, JSON, and the CSRF token from `<meta name=
 | Admin collections | GET/PUT `/admin/products`, `/admin/categories`, `/admin/orders`, `/admin/consultations`, `/admin/reviews`, `/admin/review-reports` |
 | Admin order transition | PATCH `/admin/orders/{reference}/status` |
 | Admin customers / settings | GET `/admin/customers`, GET/PUT `/admin/settings` |
+| Admin team / launch checklist | GET/PUT `/admin/team`, GET/PUT `/admin/launch-checklist` |
 
 These paths define the frontend integration contract only. No PHP route or database table is claimed to exist yet. The server must enforce authentication, permissions, validation, pricing, stock, payment and booking rules independently.
 
