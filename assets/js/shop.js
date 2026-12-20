@@ -29,6 +29,7 @@
 
     const list = HERBORA.products.filter(
       (p) =>
+        p.status !== "archived" &&
         (!category || p.category === category) &&
         (!$("stockOnly").checked || p.inStock) &&
         `${p.name} ${categoryName(p.category)} ${p.description}`

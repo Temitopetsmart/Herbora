@@ -2,7 +2,7 @@
 (() => {
   const page = document.getElementById("productPage");
   const slug = new URLSearchParams(location.search).get("slug");
-  const product = HERBORA.products.find((item) => item.slug === slug);
+  const product = HERBORA.products.find((item) => item.slug === slug && item.status !== "archived");
 
   if (!product) {
     page.innerHTML = `
@@ -31,7 +31,7 @@
     (image.illustrative ? '<span class="gallery-disclaimer">Illustrative preview</span>' : "");
 
   const related = HERBORA.products
-    .filter((item) => item.category === product.category && item.id !== product.id)
+    .filter((item) => item.status !== "archived" && item.category === product.category && item.id !== product.id)
     .slice(0, 4);
 
   const recentKey = "herbora_recent";
