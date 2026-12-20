@@ -145,7 +145,7 @@
           <label class="form-label" for="name">Full name</label>
           <input class="form-control" id="name" required minlength="2" maxlength="60" autocomplete="name" value="${esc(user?.name||"")}">
           <label class="form-label mt-3" for="phone">WhatsApp phone number</label>
-          <input class="form-control" id="phone" type="tel" required pattern="\\\\+?[0-9 \\\\-]{7,16}" autocomplete="tel" placeholder="e.g. 08012345678" value="${esc(user?.phone||"")}">
+          <input class="form-control" id="phone" type="tel" required pattern="\\+?[0-9 \\-]{7,16}" autocomplete="tel" placeholder="e.g. 08012345678" value="${esc(user?.phone||"")}">
           <label class="form-label mt-3" for="reason">What would you like help with?</label>
           <textarea class="form-control" id="reason" rows="4" required minlength="5" maxlength="300" placeholder="Tell us briefly what you would like to discuss."></textarea>
           <div class="consult-selection-summary" id="chosen" aria-live="polite"><i class="fa-regular fa-calendar"></i><span>Select a date and time to continue.</span></div>
