@@ -183,7 +183,7 @@ const Orders = (() => {
     if (!order || order.paymentStatus === "paid" || ["Cancelled", "Expired"].includes(order.status)) return order;
     if (!["paid", "failed", "cancelled"].includes(outcome)) return order;
 
-    order.paymentStatus = outcome;
+    order.paymentStatus = HerboraContracts.normalisePaymentStatus(outcome);
     order.txRef = code("TX");
     order.updated = new Date().toISOString();
     order.updatedAt = order.updated;
