@@ -43,7 +43,7 @@ test("admin write flows await adapter persistence", () => {
   const orders = read("assets/admin/js/orders.js");
   const services = read("assets/admin/js/customer-services.js");
   const operations = read("assets/admin/js/operations.js");
-  assert.match(orders, /await HerboraApi\.admin\.write/);
+  assert.match(orders, /await HerboraApi\.admin\.orders\.updateStatus/);
   assert.match(services, /await HerboraApi\.admin\.write/);
   assert.match(operations, /await HerboraApi\.admin\.write/);
 });
