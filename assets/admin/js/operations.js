@@ -73,7 +73,7 @@
       :"Showing all recorded orders.";
 
     const top=new Map();
-    orders.forEach(order=>arr(order.items).forEach(item=>{
+    paid.filter(order=>order.status!=="Cancelled").forEach(order=>arr(order.items).forEach(item=>{
       const id=String(item.id??item.productId??item.name??"unknown");
       const quantity=Math.max(0,Number(item.qty??item.quantity)||0);
       const price=Number(item.price??item.unitPrice)||0;
