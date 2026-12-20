@@ -38,8 +38,8 @@
   const orderStatusLabel = value => ORDER_STATUS_LABELS[normaliseOrderStatus(value)];
   const paymentStatusLabel = value => PAYMENT_STATUS_LABELS[normalisePaymentStatus(value)];
   const reviewStatusLabel = value => REVIEW_STATUS_LABELS[normaliseReviewStatus(value)];
-  const toMinorUnits = value => Number.isFinite(Number(value))?Math.round(Number(value)*100):null;
-  const fromMinorUnits = value => Number.isSafeInteger(Number(value))?Number(value)/100:null;
+  const toMinorUnits = value => value!==null&&value!==undefined&&value!==""&&Number.isFinite(Number(value))?Math.round(Number(value)*100):null;
+  const fromMinorUnits = value => value!==null&&value!==undefined&&value!==""&&Number.isSafeInteger(Number(value))?Number(value)/100:null;
   const formatMoneyMinor = (value,locale="en-NG",currency="NGN") => {
     const amount=fromMinorUnits(value);
     return amount===null?"—":new Intl.NumberFormat(locale,{style:"currency",currency,minimumFractionDigits:0,maximumFractionDigits:0}).format(amount);
@@ -62,6 +62,9 @@
   };
   const lagosDateTimeToIso = (date,time) => {
     if(!/^\d{4}-\d{2}-\d{2}$/.test(String(date))||!/^([01]\d|2[0-3]):[0-5]\d$/.test(String(time)))return null;
+    const [year,month,day]=String(date).split("-").map(Number);
+    const calendarDate=new Date(Date.UTC(year,month-1,day));
+    if(calendarDate.getUTCFullYear()!==year||calendarDate.getUTCMonth()!==month-1||calendarDate.getUTCDate()!==day)return null;
     const value=new Date(String(date)+"T"+String(time)+":00+01:00");
     return Number.isNaN(value.getTime())?null:value.toISOString();
   };
